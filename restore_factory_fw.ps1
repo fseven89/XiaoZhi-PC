@@ -1,3 +1,18 @@
+﻿function Show-StepResult {
+    param([bool]$Success, [string]$Message)
+    if ($Success) {
+        Write-Host ''
+        Write-Host '============================================================' -ForegroundColor Green
+        Write-Host " [ OK / ВЫПОЛНЕНО ]  $Message" -ForegroundColor Green
+        Write-Host '============================================================' -ForegroundColor Green
+    } else {
+        Write-Host ''
+        Write-Host '============================================================' -ForegroundColor Red
+        Write-Host " [ FAIL / ОШИБКА ]  $Message" -ForegroundColor Red
+        Write-Host '============================================================' -ForegroundColor Red
+    }
+}
+
 ﻿$root = "C:\XiaoZhi-PC"
 $pauseFlag = "$root\logs\pause_com6.flag"
 $backupBin = "$root\firmware-backup\factory_16mb_backup.bin"

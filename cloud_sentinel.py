@@ -27,7 +27,7 @@ def send_alert(msg: str):
 class HeartbeatHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         global last_ping, home_online
-        if self.path == "/heartbeat":
+        if self.path in ("/heartbeat", "/sbge-heartbeat"):
             token = self.headers.get("X-SBGE-Token", "")
             if token == HEARTBEAT_SECRET:
                 last_ping = time.time()

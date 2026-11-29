@@ -1,6 +1,5 @@
-param(
-    [int]$Port = 8090,
-    [int]$TimeoutSec = 120
+﻿param(
+    [int]$Port = 8090
 )
 
 $root = "C:\XiaoZhi-PC"
@@ -15,30 +14,33 @@ docker run --rm `
   bash -c "ninja -C build all"
 
 if (($LASTEXITCODE -ne 0) -or (-not (Test-Path $binPath))) {
-    Show-StepResult -Success $false -Message "Ошибка сборки xiaozhi.bin для OTA"
+    Write-Host "[FAIL] Ошибка сборки xiaozhi.bin для OTA" -ForegroundColor Red
     exit 1
 }
 
-# Определяем локальный IP ПК в сети 192.168.x.x
 $localIp = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like "192.168.*" -and $_.PrefixOrigin -ne "WellKnown" } | Select-Object -First 1).IPAddress
 $otaUrl = "http://${localIp}:${Port}/xiaozhi.bin"
 
-Write-Host "`n=== 2. ЗАПУСК ЛОКАЛЬНОГО OTA-СЕРВЕРА НА $otaUrl ==="
-Write-Host "Скажите Джонни: 'Обнови прошивку с $otaUrl' (или вызовите MCP self.upgrade_firmware)"
-Write-Host "Сервер будет активен $TimeoutSec секунд..."
+Write-Host ""
+Write-Host "=== 2. ПРОВЕРКА OTA-СЕРВЕРА (внутри bridge_watchdog.py) ==="
+Write-Host "URL: $otaUrl"
 
-$pyServer = Join-Path $env:TEMP "xz_ota_http.py"
-@"
-import http.server, socketserver, threading, time, os
-os.chdir(r"$fwDir\build")
-handler = http.server.SimpleHTTPRequestHandler
-httpd = socketserver.ThreadingTCPServer(("0.0.0.0", $Port), handler)
-t = threading.Thread(target=httpd.serve_forever, daemon=True)
-t.start()
-time.sleep($TimeoutSec)
-httpd.shutdown()
-"@ | Set-Content -Path $pyServer -Encoding UTF8
+$portOpen = Test-NetConnection -ComputerName 127.0.0.1 -Port $Port -WarningAction SilentlyContinue
+if (-not $portOpen.TcpTestSucceeded) {
+    Write-Host "[FAIL] Порт $Port не открыт. Запустите bridge_watchdog.py" -ForegroundColor Red
+    exit 1
+}
 
-& "$root\venv\Scripts\python.exe" $pyServer
-Remove-Item $pyServer -ErrorAction SilentlyContinue
-Show-StepResult -Success $true -Message "Сеанс локального OTA-сервера ($otaUrl) завершён"
+try {
+    $r = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/xiaozhi.bin" -Method HEAD -TimeoutSec 5 -UseBasicParsing
+    if ($r.StatusCode -eq 200) {
+        Write-Host "[OK] Сервер отдаёт xiaozhi.bin (HTTP 200, $($r.Headers['Content-Length']) bytes)" -ForegroundColor Green
+    }
+} catch {
+    Write-Host "[FAIL] Сервер не отвечает: $_" -ForegroundColor Red
+    exit 1
+}
+
+Write-Host ""
+Write-Host "=== ГОТОВО ===" -ForegroundColor Cyan
+Write-Host "Скажите Джонни: «Джонни, обнови прошивку» (self.upgrade_firmware_local)" -ForegroundColor Cyan

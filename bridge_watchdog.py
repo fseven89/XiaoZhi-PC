@@ -1,28 +1,103 @@
-# === XIAOZHI ARMOR: KERNEL ATOMIC LOCK ===
-import os as _os, sys as _sys, msvcrt as _msvcrt
+# === pythonw stderr redirect (v7) ===
+import sys as _sys_pw
+if _sys_pw.executable.lower().endswith("pythonw.exe"):
+    try:
+        _log_pw = open(r"C:\XiaoZhi-PC\logs\pythonw_diag.log", "a", encoding="utf-8", buffering=1)
+        _sys_pw.stdout = _log_pw
+        _sys_pw.stderr = _log_pw
+        print("=== pythonw start, pid=" + str(__import__("os").getpid()) + " ===")
+    except Exception:
+        pass
+# === END pythonw redirect ===
+
+# === XIAOZHI ARMOR: FILE-LOCK v9 (atomic + retry + fsync) ===
+import os as _os, sys as _sys, time as _time, ctypes as _ct
 from pathlib import Path as _Path
 
+_MY_PID = _os.getpid()
 _LOCK_PATH = _Path(r"C:\XiaoZhi-PC\logs\watchdog.lock")
+_GUARD_LOG = _Path(r"C:\XiaoZhi-PC\logs\watchdog_guard.log")
 _LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
-_LOCK_FH = open(_LOCK_PATH, "w")
-try:
-    _msvcrt.locking(_LOCK_FH.fileno(), _msvcrt.LK_NBLCK, 1)
-    _LOCK_FH.write(str(_os.getpid()))
-    _LOCK_FH.flush()
-except OSError:
-    _sys.exit(0)
+
+def _glog(msg):
+    try:
+        with open(_GUARD_LOG, "a", encoding="utf-8") as f:
+            f.write("[pid=" + str(_MY_PID) + " t=" + str(int(_time.time())) + "] " + str(msg) + "\n")
+    except Exception:
+        pass
+
+def _pid_alive(pid):
+    if pid <= 0 or pid == _MY_PID:
+        return False
+    try:
+        h = _ct.windll.kernel32.OpenProcess(0x1000, False, pid)
+        if h:
+            _ct.windll.kernel32.CloseHandle(h)
+            return True
+    except Exception:
+        pass
+    return False
+
+def _read_pid_retry(path, max_wait_ms=500):
+    """Read PID; retry if file is empty (being written right now)."""
+    tries = max(1, max_wait_ms // 50)
+    for _ in range(tries):
+        try:
+            s = path.read_text(encoding="utf-8").strip()
+            if s:
+                try:
+                    return int(s)
+                except ValueError:
+                    return 0
+        except FileNotFoundError:
+            return 0
+        except OSError:
+            pass
+        _time.sleep(0.05)
+    return 0
+
+def _try_acquire():
+    """Try atomic create. Return True if we own lock."""
+    for attempt in (1, 2, 3):
+        try:
+            fd = _os.open(str(_LOCK_PATH), _os.O_CREAT | _os.O_EXCL | _os.O_WRONLY)
+            _os.write(fd, str(_MY_PID).encode())
+            _os.fsync(fd)
+            _os.close(fd)
+            _glog("ACQUIRED on attempt " + str(attempt))
+            return True
+        except FileExistsError:
+            old_pid = _read_pid_retry(_LOCK_PATH, 500)
+            if _pid_alive(old_pid):
+                _glog("DENIED: pid=" + str(old_pid) + " alive")
+                return False
+            # Stale — try to remove
+            _glog("stale lock pid=" + str(old_pid) + " (attempt " + str(attempt) + "), removing")
+            try:
+                _LOCK_PATH.unlink()
+            except OSError:
+                pass
+            _time.sleep(0.1)
+        except OSError as e:
+            _glog("O_EXCL failed: " + str(e))
+            _time.sleep(0.1)
+    _glog("FAILED 3 attempts")
+    return False
+
+if not _try_acquire():
+    _os._exit(0)
 # === END KERNEL ATOMIC LOCK ===
 
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
 import os, sys, time, subprocess, datetime, ctypes, shutil
 
 BASE_DIR = r"C:\XiaoZhi-PC"
-PYTHON_EXE = os.path.join(BASE_DIR, "venv", "Scripts", "pythonw.exe")
+PYTHON_EXE = os.path.join(BASE_DIR, "venv", "Scripts", "python.exe")  # v7: python.exe + CREATE_NO_WINDOW
 PIPE_SCRIPT = os.path.join(BASE_DIR, "mcp_pipe.py")
 SERIAL_SCRIPT = os.path.join(BASE_DIR, "esp32_serial_logger.py")
 INBOX_SCRIPT = os.path.join(BASE_DIR, "ntfy_inbox_listener.py")
 
-mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "Global\\XiaoZhi_Johnny_Watchdog_Lock")
+mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\XiaoZhi_Johnny_Watchdog_Lock")
 if ctypes.windll.kernel32.GetLastError() == 183:
     sys.exit(0)
 
@@ -102,7 +177,7 @@ def start_background_ota_server():
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=bin_dir, **kwargs)
         def do_GET(self):
-            if self.path != "/xiaozhi.bin":
+            if not self.path.lower().startswith("/xiaozhi.bin"):
                 self.send_error(403, "Only xiaozhi.bin allowed")
                 return
             super().do_GET()
@@ -146,11 +221,11 @@ def main():
     while True:
         ensure_ollama_running()
         if proc_pipe is None or proc_pipe.poll() is not None:
-            proc_pipe = subprocess.Popen([PYTHON_EXE, PIPE_SCRIPT], cwd=BASE_DIR)
+            proc_pipe = subprocess.Popen([PYTHON_EXE, PIPE_SCRIPT], creationflags=0x08000000, cwd=BASE_DIR)
         if proc_serial is None or proc_serial.poll() is not None:
-            proc_serial = subprocess.Popen([PYTHON_EXE, SERIAL_SCRIPT], cwd=BASE_DIR)
+            proc_serial = subprocess.Popen([PYTHON_EXE, SERIAL_SCRIPT], creationflags=0x08000000, cwd=BASE_DIR)
         if proc_inbox is None or proc_inbox.poll() is not None:
-            proc_inbox = subprocess.Popen([PYTHON_EXE, INBOX_SCRIPT], cwd=BASE_DIR)
+            proc_inbox = subprocess.Popen([PYTHON_EXE, INBOX_SCRIPT], creationflags=0x08000000, cwd=BASE_DIR)
         send_cloud_heartbeat()
         time.sleep(15)
 

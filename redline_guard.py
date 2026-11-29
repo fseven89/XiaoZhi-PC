@@ -1,16 +1,20 @@
-﻿import re
+﻿import os
+import re
 import time
 import secrets
 from pathlib import Path
 from typing import Tuple, Optional, Dict
 
 # Критические пути Windows и проекта XiaoZhi-PC
+# USERPROFILE-based path (portable across machines)
+_userprofile = os.environ.get('USERPROFILE', 'C:\\Users\\Default').lower().replace('\\', '/')
+
 CRITICAL_PATHS = [
     r"c:\windows",
     r"c:\program files",
     r"c:\program files (x86)",
     r"c:\programdata",
-    r"c:\users\justm\appdata",
+    _userprofile + "/appdata",
     r"c:\xiaozhi-pc\firmware-backup",
     r"c:\xiaozhi-pc\.git",
     r"c:\xiaozhi-pc\.env",

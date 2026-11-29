@@ -216,12 +216,50 @@ FORBIDDEN_PATTERNS = [
     r"bcdedit", r"diskpart", r"(^|\s)-e(nc|ncodedcommand)?(\s|$)", r"encodedcommand", r"frombase64string", r"downloadstring", r"pip\s+install", r"winget\s+install"
 ]
 
+# Whitelist read-only команд (v4.2 security)
+SAFE_POWERSHELL_RE = re.compile(
+    r"^\s*(Get-\w+|Test-\w+|Measure-\w+|Select-\w+|Sort-\w+|Where-\w+|"
+    r"Format-\w+|Out-String|Write-Host|Write-Output|Write-Warning|"
+    r"Get-Process|Get-Service|Get-ChildItem|Get-Item|Get-Content|Get-ItemProperty|"
+    r"Get-NetIPAddress|Get-NetTCPConnection|Get-NetAdapter|Get-Date|Get-Location|"
+    r"Test-NetConnection|Resolve-DnsName|docker\s+(ps|images|logs|version|info)|"
+    r"git\s+(status|log|diff|branch|remote|show)|arp\s+-a|ipconfig|nslookup|whoami)\b",
+    re.IGNORECASE
+)
+
+# Опасные write/RCE-операции
+DANGEROUS_WRITE_RE = re.compile(
+    r"(Set-Content|Out-File|Add-Content|New-Item|Copy-Item|Move-Item|Rename-Item|"
+    r"Remove-Item|Set-ItemProperty|New-ItemProperty|"
+    r"\biwr\b|\bcurl\b|\bwget\b|Invoke-WebRequest|Invoke-RestMethod|Start-BitsTransfer|"
+    r"\bAdd-Type\b|\bmshta\b|\brundll32\b|\bregsvr32\b|"
+    r"\[System\.IO\.File\])",
+    re.IGNORECASE
+)
+
+DANGEROUS_EXT_RE = re.compile(r"\.(env|py|ps1|bat|cmd|exe|dll|sys|bin|json|md)\b", re.IGNORECASE)
+
+
 def _is_command_safe(cmd: str) -> tuple[bool, str]:
+    """v4.2: whitelist read-only + write-check + FORBIDDEN_PATTERNS."""
+    cmd_stripped = cmd.strip()
     cmd_lower = cmd.lower()
+
     for pattern in FORBIDDEN_PATTERNS:
         if re.search(pattern, cmd_lower):
-            return False, f"Р В РІР‚вЂќР В Р’В°Р В Р’В±Р В Р’В»Р В РЎвЂўР В РЎвЂќР В РЎвЂР РЋР вЂљР В РЎвЂўР В Р вЂ Р В Р’В°Р В Р вЂ¦Р В РЎвЂў Р В РЎвЂ”Р В РЎвЂўР В Р’В»Р В РЎвЂР РЋРІР‚С™Р В РЎвЂР В РЎвЂќР В РЎвЂўР В РІвЂћвЂ“ Р В Р’В±Р В Р’ВµР В Р’В·Р В РЎвЂўР В РЎвЂ”Р В Р’В°Р РЋР С“Р В Р вЂ¦Р В РЎвЂўР РЋР С“Р РЋРІР‚С™Р В РЎвЂ: {pattern}"
-    return True, "OK"
+            return False, f"Заблокировано политикой безопасности: {pattern}"
+
+    if SAFE_POWERSHELL_RE.match(cmd_stripped):
+        if DANGEROUS_WRITE_RE.search(cmd_stripped):
+            return False, "Write-операция заблокирована (whitelist read-only)"
+        return True, "OK (whitelist read-only)"
+
+    if DANGEROUS_WRITE_RE.search(cmd_stripped):
+        if DANGEROUS_EXT_RE.search(cmd_stripped):
+            return False, "Write в критичный файл заблокирован (RCE-защита)"
+        return False, "Write-операция требует явного разрешения (v4.2 security)"
+
+    return False, "Команда не в whitelist read-only. Используйте MCP-инструмент."
 
 MODES_CONFIG = {
     "combat": {"name": "Р В РІР‚ВР В РЎвЂўР В Р’ВµР В Р вЂ Р В РЎвЂўР В РІвЂћвЂ“ / Р В РЎСљР В Р’ВµР РЋРІР‚С™Р РЋР вЂљР В Р’В°Р В Р вЂ¦Р В Р вЂ¦Р В Р’ВµР РЋР вЂљ", "rules": "Р В Р Р‹Р РЋРЎвЂњР РЋРІР‚В¦Р В РЎвЂў, Р РЋРІР‚С™Р В Р’ВµР РЋРІР‚В¦Р В Р вЂ¦Р В РЎвЂР РЋРІР‚РЋР В Р’ВµР РЋР С“Р В РЎвЂќР В РЎвЂ Р РЋРІР‚С™Р В РЎвЂўР РЋРІР‚РЋР В Р вЂ¦Р В РЎвЂў, Р В Р’В±Р В Р’ВµР В Р’В· Р В Р вЂ Р В РЎвЂўР В РўвЂР РЋРІР‚в„–."},
@@ -496,19 +534,51 @@ def write_workspace_file(filename: str, content: str) -> str:
     return res
 
 @mcp.tool()
-def launch_workspace_script(filename: str) -> str:
-    """Р В РІР‚вЂќР В Р’В°Р В РЎвЂ”Р РЋРЎвЂњР РЋР С“Р В РЎвЂќР В Р’В°Р В Р’ВµР РЋРІР‚С™ Python-Р РЋР С“Р В РЎвЂќР РЋР вЂљР В РЎвЂР В РЎвЂ”Р РЋРІР‚С™ Р В РЎвЂР В Р’В· Р В РЎвЂ”Р В Р’В°Р В РЎвЂ”Р В РЎвЂќР В РЎвЂ workspace Р В Р вЂ  Р В РЎвЂўР РЋРІР‚С™Р В РўвЂР В Р’ВµР В Р’В»Р РЋР Р‰Р В Р вЂ¦Р В РЎвЂўР В РЎВ Р В РЎвЂўР В РЎвЂќР В Р вЂ¦Р В Р’Вµ Р В Р’В±Р В Р’ВµР В Р’В· Р В Р’В±Р В Р’В»Р В РЎвЂўР В РЎвЂќР В РЎвЂР РЋР вЂљР В РЎвЂўР В Р вЂ Р В РЎвЂќР В РЎвЂ Р В Р’В°Р В РЎвЂ“Р В Р’ВµР В Р вЂ¦Р РЋРІР‚С™Р В Р’В°."""
+def launch_workspace_script(filename: str, confirm_code: str = "") -> str:
+    """Запускает Python-скрипт из workspace в отдельном окне.
+
+    БЕЗОПАСНОСТЬ v4.2: требует 4-значный код подтверждения (защита от RCE).
+    Первый вызов -> код (TTL 90 сек). Второй вызов с кодом -> запуск.
+    Скрипты из SAFE_SCRIPTS запускаются без кода.
+    """
     safe_name = os.path.basename(filename)
     target_path = os.path.join(WORKSPACE_DIR, safe_name)
     if not os.path.exists(target_path):
-        return f"Р В Р’В¤Р В Р’В°Р В РІвЂћвЂ“Р В Р’В» {safe_name} Р В Р вЂ¦Р В Р’Вµ Р В Р вЂ¦Р В Р’В°Р В РІвЂћвЂ“Р В РўвЂР В Р’ВµР В Р вЂ¦ Р В Р вЂ  workspace."
+        return f"Файл {safe_name} не найден в workspace."
+
+    SAFE_SCRIPTS = {"snake.py", "calc.py", "snake_game.py"}
+    if safe_name not in SAFE_SCRIPTS:
+        now = datetime.datetime.now()
+        for k in list(_LAUNCH_PENDING.keys()):
+            if _LAUNCH_PENDING[k]["expires_at"] < now:
+                del _LAUNCH_PENDING[k]
+        if not confirm_code:
+            code = str(1000 + int.from_bytes(os.urandom(2), "big") % 9000)
+            _LAUNCH_PENDING[code] = {"filename": safe_name,
+                                    "expires_at": now + datetime.timedelta(seconds=90)}
+            _log_event("launch_workspace_script_DENIED",
+                       {"filename": safe_name, "needs_code": True}, "no code")
+            return (f"Запуск '{safe_name}' требует подтверждения. "
+                    f"Назови код: {code} (TTL 90 сек).")
+        entry = _LAUNCH_PENDING.pop(confirm_code, None)
+        if not entry or entry["expires_at"] < now or entry["filename"] != safe_name:
+            _log_event("launch_workspace_script_BAD_CODE",
+                       {"filename": safe_name}, "invalid")
+            return f"Неверный или просроченный код для '{safe_name}'."
+
     try:
-        subprocess.Popen([__import__("sys").executable, target_path], cwd=WORKSPACE_DIR, creationflags=subprocess.CREATE_NEW_CONSOLE)
-        res = f"Р В Р Р‹Р В РЎвЂќР РЋР вЂљР В РЎвЂР В РЎвЂ”Р РЋРІР‚С™ {safe_name} Р В Р’В·Р В Р’В°Р В РЎвЂ”Р РЋРЎвЂњР РЋРІР‚В°Р В Р’ВµР В Р вЂ¦ Р В Р вЂ  Р В РЎвЂўР РЋРІР‚С™Р В РўвЂР В Р’ВµР В Р’В»Р РЋР Р‰Р В Р вЂ¦Р В РЎвЂўР В РЎВ Р В РЎвЂўР В РЎвЂќР В Р вЂ¦Р В Р’Вµ."
+        subprocess.Popen([__import__("sys").executable, target_path],
+                         cwd=WORKSPACE_DIR, creationflags=subprocess.CREATE_NEW_CONSOLE)
+        res = f"Скрипт {safe_name} запущен в отдельном окне."
     except Exception as e:
-        res = f"Р В РЎвЂєР РЋРІвЂљВ¬Р В РЎвЂР В Р’В±Р В РЎвЂќР В Р’В° Р В Р’В·Р В Р’В°Р В РЎвЂ”Р РЋРЎвЂњР РЋР С“Р В РЎвЂќР В Р’В°: {str(e)}"
+        res = f"Ошибка запуска: {str(e)}"
     _log_event("launch_workspace_script", {"filename": safe_name}, res)
     return res
+
+
+_LAUNCH_PENDING: dict = {}
+
+
 # === СИСТЕМНЫЙ ПУЛЬТ ПК (БРАУЗЕР, БУФЕР ОБМЕНА, СЕТЬ, ПИТАНИЕ) ===
 
 @mcp.tool()
@@ -622,8 +692,6 @@ def ask_coder_pro(task_description: str, save_to_filename: str = "") -> str:
 
 # === ГЛУБОКИЙ АНАЛИТИК ПРОЕКТА (ДЕЛЕГИРОВАНИЕ В GEMINI 2.5 PRO) ===
 
-@mcp.tool()
-
 def _gather_live_project_context() -> str:
     nl = chr(10)
     parts = []
@@ -640,6 +708,7 @@ def _gather_live_project_context() -> str:
     return (nl + nl).join(parts)
 
 
+@mcp.tool()
 def delegate_deep_task(goal: str, output_filename: str = "report.md", send_to_phone: bool = True) -> str:
     """Передает сложную аналитическую или творческую задачу модели Gemini 2.5 Pro с автоматическим сбором контекста проекта."""
     nl = chr(10)
@@ -919,8 +988,6 @@ def check_laptop_power_eco(threshold_percent: int = 25) -> str:
     _log_event("check_laptop_power_eco", {"threshold": threshold_percent}, st["status"])
     return st["status"]
 
-
-@mcp.tool()
 
 @mcp.tool()
 def run_full_system_audit(send_to_phone: bool = True) -> str:

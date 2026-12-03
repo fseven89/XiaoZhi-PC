@@ -1,4 +1,4 @@
-﻿# OTA Safety — reentrancy protection notes
+# OTA Safety — reentrancy protection notes
 
 ## Architecture (who answers for what)
 

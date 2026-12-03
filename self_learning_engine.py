@@ -1,4 +1,4 @@
-﻿import json
+import json
 import datetime
 from pathlib import Path
 from collections import Counter

@@ -57,7 +57,7 @@ flowchart TB
 ## Обновление архитектуры v4.1 (2026-11-25)
 - **Локальный голосовой контур (Silero TTS v4_ru):** развёрнут в Docker-контейнере xiaozhi-silero-tts (127.0.0.1:8010, голоса eugene/idar), интегрирован через MCP-инструмент speak_johnny_voice с резервом на Windows SAPI.
 - **Защита секретов (Windows DPAPI Vault):** модуль dpapi_vault.py шифрует переменные из .env в локальный сейф ault.dpapi (DataProtectionScope.CurrentUser) с загрузкой в память без записи открытых ключей.
-- **Постоянный локальный OTA-сервер (.0.0.0:8090):** встроен в ridge_watchdog.py, раздаёт xiaozhi-esp32/build/xiaozhi.bin 24/7 с логированием в logs/ota_server.log.
+- **Постоянный локальный OTA-сервер (0.0.0.0:8090):** встроен в ridge_watchdog.py, раздаёт xiaozhi-esp32/build/xiaozhi.bin 24/7 с логированием в logs/ota_server.log.
 - **Прошивка ESP32-S3 (Relic HUD v4.1):** обновлена цветовая схема dark_theme в lcd_display.cc под стиль биочипа Cyberpunk 2077 (#0A0508, #FF2A3C, #FCEE09, #08232C), добавлена волновая анимация спектроанализатора и динамический заголовок статуса (RELIC // SYNC, RELIC // SCAN, JOHNNY // LIVE, RELIC // ALERT). Свободная SRAM: ~150.8 КБ.
 
 [Человек: голос]

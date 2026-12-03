@@ -207,26 +207,133 @@ def start_background_ota_server():
     t.start()
 
 
+# ===================== v2 (2026-12-03): наблюдаемость и автоподнятие =====================
+import logging
+import logging.handlers
+
+WD_LOG = os.path.join(BASE_DIR, "logs", "bridge_watchdog.log")
+HEARTBEAT_PATH = os.path.join(BASE_DIR, "logs", "mcp_pipe.heartbeat")
+DOCKER_CONTAINERS = ["xiaozhi-silero-tts", "xiaozhi-homeassistant", "xiaozhi-docker-sandbox"]
+HEARTBEAT_STALE = 180
+HEARTBEAT_GRACE = 300
+DOCKER_CHECK_EVERY = 20
+
+_wd_logger = logging.getLogger("bridge_watchdog")
+_wd_logger.setLevel(logging.INFO)
+try:
+    os.makedirs(os.path.join(BASE_DIR, "logs"), exist_ok=True)
+    _wd_handler = logging.handlers.RotatingFileHandler(
+        WD_LOG, maxBytes=1000000, backupCount=3, encoding="utf-8")
+    _wd_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+    _wd_logger.addHandler(_wd_handler)
+except Exception:
+    pass
+
+
+def _log(*parts):
+    """Единственный канал вывода сторожа: logs/bridge_watchdog.log."""
+    try:
+        _wd_logger.info(" ".join(str(p) for p in parts))
+    except Exception:
+        pass
+
+
+def heartbeat_is_stale(pipe_proc, pipe_started_at):
+    """True, если труба жива, но heartbeat не обновлялся дольше HEARTBEAT_STALE."""
+    if pipe_proc is None or pipe_started_at is None:
+        return False
+    if pipe_proc.poll() is not None:
+        return False
+    age = time.time() - pipe_started_at
+    try:
+        with open(HEARTBEAT_PATH, encoding="utf-8") as f:
+            ts = int(f.read().strip())
+    except Exception:
+        return age > HEARTBEAT_GRACE
+    if ts < pipe_started_at - 5:
+        return age > HEARTBEAT_GRACE
+    return (time.time() - ts) > HEARTBEAT_STALE
+
+
+def ensure_docker_containers():
+    """Docker Desktop при необходимости + все контейнеры проекта."""
+    try:
+        probe = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=25)
+    except Exception as e:
+        _log("Docker недоступен:", repr(e))
+        return
+    if probe.returncode != 0:
+        _log("Docker не отвечает - запускаю Docker Desktop")
+        desktop = os.path.join(os.getenv("ProgramFiles", r"C:\Program Files"),
+                               "Docker", "Docker", "Docker Desktop.exe")
+        if not os.path.exists(desktop):
+            _log("Docker Desktop не найден:", desktop)
+            return
+        try:
+            subprocess.Popen([desktop], creationflags=0x08000000)
+        except Exception as e:
+            _log("Не удалось запустить Docker Desktop:", repr(e))
+            return
+        for _ in range(30):
+            time.sleep(5)
+            try:
+                probe = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=25)
+            except Exception:
+                continue
+            if probe.returncode == 0:
+                break
+        if probe.returncode != 0:
+            _log("Docker Desktop не поднялся за 150 секунд")
+            return
+    for name in DOCKER_CONTAINERS:
+        try:
+            r = subprocess.run(["docker", "start", name], capture_output=True, text=True, timeout=90)
+        except Exception as e:
+            _log("Контейнер", name, "- ошибка:", repr(e))
+            continue
+        if r.returncode == 0:
+            _log("Контейнер запущен:", name)
+        else:
+            _log("Контейнер не запустился:", name, (r.stderr or "").strip()[:200])
+# =============================== конец блока v2 =========================================
+
+
 def main():
     ensure_ollama_running()
     start_background_ota_server()
-    try:
-        subprocess.Popen(['docker', 'start', 'xiaozhi-silero-tts'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=0x08000000)
-    except Exception:
-        pass
+    ensure_docker_containers()
     notify_startup()
     proc_pipe = None
     proc_serial = None
     proc_inbox = None
+    pipe_started_at = None
+    loop_count = 0
     while True:
+        loop_count += 1
         ensure_ollama_running()
+        if heartbeat_is_stale(proc_pipe, pipe_started_at):
+            _log("Труба жива, но зависла (heartbeat устарел) - перезапускаю")
+            try:
+                proc_pipe.terminate()
+                proc_pipe.wait(timeout=5)
+            except Exception:
+                try:
+                    proc_pipe.kill()
+                except Exception:
+                    pass
+            proc_pipe = None
+            pipe_started_at = None
         if proc_pipe is None or proc_pipe.poll() is not None:
             proc_pipe = subprocess.Popen([PYTHON_EXE, PIPE_SCRIPT], creationflags=0x08000000, cwd=BASE_DIR)
+            pipe_started_at = time.time()
+            _log("Труба запущена, pid =", proc_pipe.pid)
         if proc_serial is None or proc_serial.poll() is not None:
             proc_serial = subprocess.Popen([PYTHON_EXE, SERIAL_SCRIPT], creationflags=0x08000000, cwd=BASE_DIR)
         if proc_inbox is None or proc_inbox.poll() is not None:
             proc_inbox = subprocess.Popen([PYTHON_EXE, INBOX_SCRIPT], creationflags=0x08000000, cwd=BASE_DIR)
         send_cloud_heartbeat()
+        if loop_count % DOCKER_CHECK_EVERY == 0:
+            ensure_docker_containers()
         time.sleep(15)
 
 

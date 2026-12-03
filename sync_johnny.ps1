@@ -10,7 +10,7 @@ $pytest = "$root\venv\Scripts\pytest.exe"
 $pythonw = "$root\venv\Scripts\pythonw.exe"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  ЕДИНАЯ СИНХРОНИЗАЦИЯ ПРОЕКТА XIAOZHI-PC (JOHNNY v4.1)" -ForegroundColor Cyan
+Write-Host "  ЕДИНАЯ СИНХРОНИЗАЦИЯ ПРОЕКТА XIAOZHI-PC (JOHNNY v5)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "`n[1/5] Проверка синтаксиса и прогон pytest..." -ForegroundColor Yellow
@@ -23,13 +23,51 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host "`n[2/5] Перезапуск фонового моста (bridge_watchdog.py)..." -ForegroundColor Yellow
 Get-CimInstance Win32_Process | Where-Object {
-    ($_.Name -match "python") -and ($_.CommandLine -match "bridge_watchdog|mcp_pipe|ntfy_inbox_listener|esp32_serial_logger")
+    ($_.Name -match "python") -and ($_.CommandLine -match "bridge_watchdog|mcp_pipe|ntfy_inbox_listener|esp32_serial_logger|pc_agent")
 } | ForEach-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
 }
 Start-Sleep -Seconds 1
-Start-Process -FilePath $pythonw -ArgumentList "$root\bridge_watchdog.py" -WorkingDirectory $root
-Write-Host "[OK] bridge_watchdog.py перезапущен (включая локальный OTA-сервер :8090)." -ForegroundColor Green
+$taskName = 'XiaoZhi-MCP-Bridge'
+$startedViaTask = $false
+try {
+    for ($i = 0; $i -lt 30; $i++) {
+        if ((Get-ScheduledTask -TaskName $taskName -ErrorAction Stop).State -eq 'Ready') { break }
+        Start-Sleep -Seconds 1
+    }
+    Start-ScheduledTask -TaskName $taskName -ErrorAction Stop
+    $startedViaTask = $true
+} catch {
+    $startedViaTask = $false
+}
+if (-not $startedViaTask) {
+    Start-Process -FilePath $pythonw -ArgumentList "$root\bridge_watchdog.py" -WorkingDirectory $root
+    Write-Host "[!] Планировщик недоступен - сторож запущен напрямую, проверь дубли." -ForegroundColor Yellow
+}
+Write-Host "[OK] Сторож перезапущен (единый владелец: задача $taskName), OTA :8090." -ForegroundColor Green
+
+Write-Host "`n[2b/5] Контроль синглтонов: логические процессы (правило 7)..." -ForegroundColor Yellow
+Start-Sleep -Seconds 25
+$pyHome = 'C:\Python315'
+$cfg = Join-Path $root 'venv\pyvenv.cfg'
+if (Test-Path $cfg) {
+    $m = Select-String -Path $cfg -Pattern '^home\s*=\s*(.+)$' | Select-Object -First 1
+    if ($m) { $pyHome = $m.Matches[0].Groups[1].Value.Trim() }
+}
+$logical = Get-CimInstance Win32_Process -Filter "Name='python.exe' or Name='pythonw.exe'" |
+    Where-Object { $_.ExecutablePath -in @("$pyHome\python.exe", "$pyHome\pythonw.exe") } |
+    ForEach-Object { if ($_.CommandLine -match '([^\\ ]+\.py)') { $Matches[1] } }
+if (-not $logical) {
+    Write-Host "[ВНИМАНИЕ] Логических процессов нет - сторож не поднялся?" -ForegroundColor Red
+} else {
+    $dupes = $logical | Group-Object | Where-Object { $_.Count -gt 1 }
+    if ($dupes) {
+        Write-Host "[ВНИМАНИЕ] Дубли логических процессов:" -ForegroundColor Red
+        $dupes | ForEach-Object { Write-Host ("  {0} x {1}" -f $_.Count, $_.Name) -ForegroundColor Red }
+    } else {
+        Write-Host ("[OK] По одному экземпляру: " + (($logical | Sort-Object -Unique) -join ", ")) -ForegroundColor Green
+    }
+}
 
 Write-Host "`n[3/5] Сборка единого слепка памяти (workspace\MASTER_CONTEXT.md)..." -ForegroundColor Yellow
 $ctx = New-Object System.Text.StringBuilder

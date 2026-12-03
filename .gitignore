@@ -18,3 +18,5 @@ xiaozhi-esp32/
 state.json
 vault.dpapi
 _audit/
+
+*.bak*

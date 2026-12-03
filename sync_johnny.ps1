@@ -59,7 +59,7 @@ Write-Host "[OK] Слепок сохранён: C:\XiaoZhi-PC\workspace\MASTER_C
 if ($GitPush) {
     Write-Host "`n[4/5] Фиксация и отправка изменений на GitHub..." -ForegroundColor Yellow
     Set-Location $root
-    git add DEV_RULES.md ARCHITECTURE.md HARDWARE_PASSPORT.md pc_agent.py bridge_watchdog.py sync_johnny.ps1 tests/test_pc_agent.py workspace/ROADMAP_V42_IDEAS.md
+    git add DEV_RULES.md ARCHITECTURE.md HARDWARE_PASSPORT.md PROJECT_STATE.md ROADMAP_V5.md AUDIT_2026-12-03.md .gitattributes pc_agent.py bridge_watchdog.py sync_johnny.ps1 tests/test_pc_agent.py
     git commit -m $CommitMsg 2>$null
     git push origin main
 } else {

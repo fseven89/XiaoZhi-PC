@@ -189,23 +189,23 @@ def _create_auto_backup(reason: str = "auto") -> str:
 
 @mcp.tool()
 def get_johnny_audit_log(limit: int = 10) -> str:
-    """Р В РІР‚в„ўР В РЎвЂўР В Р’В·Р В Р вЂ Р РЋР вЂљР В Р’В°Р РЋРІР‚В°Р В Р’В°Р В Р’ВµР РЋРІР‚С™ Р В РЎвЂ”Р В РЎвЂўР РЋР С“Р В Р’В»Р В Р’ВµР В РўвЂР В Р вЂ¦Р В РЎвЂР В Р’Вµ Р В Р’В·Р В Р’В°Р В РЎвЂ”Р В РЎвЂР РЋР С“Р В РЎвЂ Р В РЎвЂР В Р’В· Р В Р’В¶Р РЋРЎвЂњР РЋР вЂљР В Р вЂ¦Р В Р’В°Р В Р’В»Р В Р’В° Р В РўвЂР В Р’ВµР В РІвЂћвЂ“Р РЋР С“Р РЋРІР‚С™Р В Р вЂ Р В РЎвЂР В РІвЂћвЂ“ Р В РІР‚СњР В Р’В¶Р В РЎвЂўР В Р вЂ¦Р В Р вЂ¦Р В РЎвЂ."""
+    """Возвращает последние записи из журнала действий Джонни."""
     if not os.path.exists(AUDIT_FILE):
-        return "Р В РІР‚вЂњР РЋРЎвЂњР РЋР вЂљР В Р вЂ¦Р В Р’В°Р В Р’В» Р В РўвЂР В Р’ВµР В РІвЂћвЂ“Р РЋР С“Р РЋРІР‚С™Р В Р вЂ Р В РЎвЂР В РІвЂћвЂ“ Р В РЎвЂ”Р В РЎвЂўР В РЎвЂќР В Р’В° Р В РЎвЂ”Р РЋРЎвЂњР РЋР С“Р РЋРІР‚С™."
+        return "Журнал действий пока пуст."
     with open(AUDIT_FILE, "r", encoding="utf-8") as f:
         lines = f.readlines()[-limit:]
     return "\n".join(f"[{json.loads(l)['timestamp']}] ({json.loads(l)['mode']}) {json.loads(l)['tool']} -> {json.loads(l)['result'][:120]}" for l in lines)
 
 @mcp.tool()
 def rollback_last_backup() -> str:
-    """Р В РІР‚в„ўР В РЎвЂўР РЋР С“Р РЋР С“Р РЋРІР‚С™Р В Р’В°Р В Р вЂ¦Р В Р’В°Р В Р вЂ Р В Р’В»Р В РЎвЂР В Р вЂ Р В Р’В°Р В Р’ВµР РЋРІР‚С™ Р РЋРІР‚С›Р В Р’В°Р В РІвЂћвЂ“Р В Р’В»Р РЋРІР‚в„– Р В РЎвЂ”Р РЋР вЂљР В РЎвЂўР В Р’ВµР В РЎвЂќР РЋРІР‚С™Р В Р’В° Р В РЎвЂР В Р’В· Р В РЎвЂ”Р В РЎвЂўР РЋР С“Р В Р’В»Р В Р’ВµР В РўвЂР В Р вЂ¦Р В Р’ВµР В РЎвЂ“Р В РЎвЂў Р РЋР вЂљР В Р’ВµР В Р’В·Р В Р’ВµР РЋР вЂљР В Р вЂ Р В Р вЂ¦Р В РЎвЂўР В РЎвЂ“Р В РЎвЂў Р В Р’В°Р РЋР вЂљР РЋРІР‚В¦Р В РЎвЂР В Р вЂ Р В Р’В°."""
+    """Восстанавливает файлы проекта из последнего резервного архива."""
     all_bkp = sorted(glob.glob(os.path.join(BACKUPS_DIR, "backup_*.zip")))
     if not all_bkp:
-        return "Р В Р’В Р В Р’ВµР В Р’В·Р В Р’ВµР РЋР вЂљР В Р вЂ Р В Р вЂ¦Р РЋРІР‚в„–Р В Р’Вµ Р В РЎвЂќР В РЎвЂўР В РЎвЂ”Р В РЎвЂР В РЎвЂ Р В Р вЂ¦Р В Р’Вµ Р В Р вЂ¦Р В Р’В°Р В РІвЂћвЂ“Р В РўвЂР В Р’ВµР В Р вЂ¦Р РЋРІР‚в„–."
+        return "Резервные копии не найдены."
     latest = all_bkp[-1]
     with zipfile.ZipFile(latest, "r") as zf:
         zf.extractall(BASE_DIR)
-    res = f"Р В Р Р‹Р В РЎвЂР РЋР С“Р РЋРІР‚С™Р В Р’ВµР В РЎВР В Р’В° Р В РЎвЂўР РЋРІР‚С™Р В РЎвЂќР В Р’В°Р РЋРІР‚РЋР В Р’ВµР В Р вЂ¦Р В Р’В° Р В РЎвЂќ Р В РЎвЂќР В РЎвЂўР В РЎвЂ”Р В РЎвЂР В РЎвЂ: {os.path.basename(latest)}"
+    res = f"Система откачена к копии: {os.path.basename(latest)}"
     _log_event("rollback_last_backup", {}, res)
     return res
 
@@ -262,9 +262,9 @@ def _is_command_safe(cmd: str) -> tuple[bool, str]:
     return False, "Команда не в whitelist read-only. Используйте MCP-инструмент."
 
 MODES_CONFIG = {
-    "combat": {"name": "Р В РІР‚ВР В РЎвЂўР В Р’ВµР В Р вЂ Р В РЎвЂўР В РІвЂћвЂ“ / Р В РЎСљР В Р’ВµР РЋРІР‚С™Р РЋР вЂљР В Р’В°Р В Р вЂ¦Р В Р вЂ¦Р В Р’ВµР РЋР вЂљ", "rules": "Р В Р Р‹Р РЋРЎвЂњР РЋРІР‚В¦Р В РЎвЂў, Р РЋРІР‚С™Р В Р’ВµР РЋРІР‚В¦Р В Р вЂ¦Р В РЎвЂР РЋРІР‚РЋР В Р’ВµР РЋР С“Р В РЎвЂќР В РЎвЂ Р РЋРІР‚С™Р В РЎвЂўР РЋРІР‚РЋР В Р вЂ¦Р В РЎвЂў, Р В Р’В±Р В Р’ВµР В Р’В· Р В Р вЂ Р В РЎвЂўР В РўвЂР РЋРІР‚в„–."},
-    "companion": {"name": "Р В РЎСљР В Р’В°Р В РЎвЂ”Р В Р’В°Р РЋР вЂљР В Р вЂ¦Р В РЎвЂР В РЎвЂќ / Р В Р’ВР В Р вЂ¦Р РЋРІР‚С›Р В РЎвЂў", "rules": "Р В РўС’Р В Р’В°Р РЋР вЂљР В РЎвЂР В Р’В·Р В РЎВР В Р’В° Р В РІР‚СњР В Р’В¶Р В РЎвЂўР В Р вЂ¦Р В Р вЂ¦Р В РЎвЂ Р В Р Р‹Р В РЎвЂР В Р’В»Р РЋР Р‰Р В Р вЂ Р В Р’ВµР РЋР вЂљР РЋРІР‚В¦Р В Р’ВµР В Р вЂ¦Р В РўвЂР В Р’В°, Р В Р’В»Р В Р’ВµР В РЎвЂ“Р В РЎвЂќР В РЎвЂР В РІвЂћвЂ“ Р РЋР С“Р В Р’В°Р РЋР вЂљР В РЎвЂќР В Р’В°Р В Р’В·Р В РЎВ, Р В Р вЂ¦Р В РЎвЂў Р В РЎвЂ”Р В РЎвЂў Р В РўвЂР В Р’ВµР В Р’В»Р РЋРЎвЂњ."},
-    "entertainment": {"name": "Р В РЎСљР В Р’В°Р В РІвЂћвЂ“Р РЋРІР‚С™-Р В Р Р‹Р В РЎвЂР РЋРІР‚С™Р В РЎвЂ / Р В Р Р‹Р В Р’В°Р В РЎВР РЋРЎвЂњР РЋР вЂљР В Р’В°Р В РІвЂћвЂ“", "rules": "Р В Р’В Р В Р’В°Р В Р’В·Р В Р вЂ Р В Р’В»Р В Р’ВµР В РЎвЂќР В Р’В°Р РЋРІР‚С™Р В Р’ВµР В Р’В»Р РЋР Р‰Р В Р вЂ¦Р РЋРІР‚в„–Р В РІвЂћвЂ“ Р РЋР вЂљР В Р’ВµР В Р’В¶Р В РЎвЂР В РЎВ, Р РЋРІвЂљВ¬Р РЋРЎвЂњР РЋРІР‚С™Р В РЎвЂќР В РЎвЂ, Р В РЎвЂќР В Р вЂ Р В Р’ВµР РЋР С“Р РЋРІР‚С™Р РЋРІР‚в„– Р В РЎвЂ”Р В РЎвЂў Р В РЎвЂќР В РЎвЂР В Р’В±Р В Р’ВµР РЋР вЂљР В РЎвЂ”Р В Р’В°Р В Р вЂ¦Р В РЎвЂќР РЋРЎвЂњ."}
+    "combat": {"name": "Боевой / Нетраннер", "rules": "Сухо, технически точно, без воды."},
+    "companion": {"name": "Напарник / Инфо", "rules": "Харизма Джонни Сильверхенда, легкий сарказм, но по делу."},
+    "entertainment": {"name": "Найт-Сити / Самурай", "rules": "Развлекательный режим, шутки, квесты по киберпанку."}
 }
 
 @mcp.tool()
@@ -282,7 +282,7 @@ def switch_assistant_mode(mode: str) -> str:
 
 @mcp.tool()
 def run_safe_powershell(command: str) -> str:
-    """Р В РІР‚в„ўР РЋРІР‚в„–Р В РЎвЂ”Р В РЎвЂўР В Р’В»Р В Р вЂ¦Р РЋР РЏР В Р’ВµР РЋРІР‚С™ Р В Р’В±Р В Р’ВµР В Р’В·Р В РЎвЂўР В РЎвЂ”Р В Р’В°Р РЋР С“Р В Р вЂ¦Р РЋРЎвЂњР РЋР вЂ№ Р В РЎвЂќР В РЎвЂўР В РЎВР В Р’В°Р В Р вЂ¦Р В РўвЂР РЋРЎвЂњ PowerShell Р РЋР С“ Р В РЎвЂ”Р РЋР вЂљР В Р’ВµР В РўвЂР В Р вЂ Р В Р’В°Р РЋР вЂљР В РЎвЂР РЋРІР‚С™Р В Р’ВµР В Р’В»Р РЋР Р‰Р В Р вЂ¦Р РЋРІР‚в„–Р В РЎВ Р В Р’В°Р В Р вЂ Р РЋРІР‚С™Р В РЎвЂў-Р В Р’В±Р РЋР РЉР В РЎвЂќР В Р’В°Р В РЎвЂ”Р В РЎвЂўР В РЎВ."""
+    """Выполняет безопасную команду PowerShell с предварительным авто-бэкапом."""
     rl_status, rl_reason, rl_code = _REDLINE.analyze_command(command)
     if rl_status == "DLP_BLOCK":
         _log_event("run_safe_powershell_DLP_BLOCK", {"command": "[REDACTED]"}, rl_reason)
@@ -300,27 +300,27 @@ def run_safe_powershell(command: str) -> str:
         utf8_cmd = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + command
         result = subprocess.run(["powershell", "-NoProfile", "-Command", utf8_cmd], cwd=WORKSPACE_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
         out = result.stdout.strip() if result.returncode == 0 else result.stderr.strip()
-        res = out if out else "Р В РЎв„ўР В РЎвЂўР В РЎВР В Р’В°Р В Р вЂ¦Р В РўвЂР В Р’В° Р В Р вЂ Р РЋРІР‚в„–Р В РЎвЂ”Р В РЎвЂўР В Р’В»Р В Р вЂ¦Р В Р’ВµР В Р вЂ¦Р В Р’В°."
+        res = out if out else "Команда выполнена."
     except Exception as e:
-        res = f"Р В РЎвЂєР РЋРІвЂљВ¬Р В РЎвЂР В Р’В±Р В РЎвЂќР В Р’В°: {str(e)}"
+        res = f"Ошибка: {str(e)}"
     _log_event("run_safe_powershell", {"command": command, "backup": bkp_name}, res)
     return res
 
 @mcp.tool()
 def get_pc_telemetry() -> str:
-    """Р В РІР‚в„ўР В РЎвЂўР В Р’В·Р В Р вЂ Р РЋР вЂљР В Р’В°Р РЋРІР‚В°Р В Р’В°Р В Р’ВµР РЋРІР‚С™ Р В Р’В·Р В Р’В°Р В РЎвЂ“Р РЋР вЂљР РЋРЎвЂњР В Р’В·Р В РЎвЂќР РЋРЎвЂњ CPU, RAM Р В РЎвЂ Р РЋР С“Р В Р вЂ Р В РЎвЂўР В Р’В±Р В РЎвЂўР В РўвЂР В Р вЂ¦Р В РЎвЂўР В Р’Вµ Р В РЎВР В Р’ВµР РЋР С“Р РЋРІР‚С™Р В РЎвЂў Р В Р вЂ¦Р В Р’В° Р В РўвЂР В РЎвЂР РЋР С“Р В РЎвЂќР В Р’Вµ C."""
+    """Возвращает загрузку CPU, RAM и свободное место на диске C."""
     cpu = psutil.cpu_percent(interval=0.5)
     ram = psutil.virtual_memory()
     disk = psutil.disk_usage("C:\\")
-    res = f"CPU: {cpu}% | RAM: {ram.percent}% | Р В РІР‚СњР В РЎвЂР РЋР С“Р В РЎвЂќ C Р РЋР С“Р В Р вЂ Р В РЎвЂўР В Р’В±Р В РЎвЂўР В РўвЂР В Р вЂ¦Р В РЎвЂў: {round(disk.free / 1024**3, 1)} Р В РІР‚СљР В РІР‚В"
+    res = f"CPU: {cpu}% | RAM: {ram.percent}% | Диск C свободно: {round(disk.free / 1024**3, 1)} ГБ"
     _log_event("get_pc_telemetry", {}, res)
     return res
 
 @mcp.tool()
 def manage_docker(action: str, container_name: str = "") -> str:
-    """Р В Р в‚¬Р В РЎвЂ”Р РЋР вЂљР В Р’В°Р В Р вЂ Р В Р’В»Р РЋР РЏР В Р’ВµР РЋРІР‚С™ Docker: ps, start, stop, logs."""
+    """Управляет Docker: ps, start, stop, logs."""
     if container_name and not re.match(r"^[a-zA-Z0-9_.-]+$", container_name):
-        return "Р В РЎСљР В Р’ВµР В РўвЂР В РЎвЂўР В РЎвЂ”Р РЋРЎвЂњР РЋР С“Р РЋРІР‚С™Р В РЎвЂР В РЎВР В РЎвЂўР В Р’Вµ Р В РЎвЂР В РЎВР РЋР РЏ Р В РЎвЂќР В РЎвЂўР В Р вЂ¦Р РЋРІР‚С™Р В Р’ВµР В РІвЂћвЂ“Р В Р вЂ¦Р В Р’ВµР РЋР вЂљР В Р’В°."
+        return "Недопустимое имя контейнера."
     cmd_map = {
         "ps": "docker ps -a --format 'table {{.Names}}\t{{.Status}}'",
         "start": f"docker start {container_name}",
@@ -328,33 +328,33 @@ def manage_docker(action: str, container_name: str = "") -> str:
         "logs": f"docker logs --tail 25 {container_name}"
     }
     if action not in cmd_map:
-        return "Р В РІР‚СњР В РЎвЂўР РЋР С“Р РЋРІР‚С™Р РЋРЎвЂњР В РЎвЂ”Р В Р вЂ¦Р РЋРІР‚в„–: ps, start, stop, logs."
+        return "Доступны: ps, start, stop, logs."
     return run_safe_powershell(cmd_map[action])
 
 @mcp.tool()
 def open_in_vscode(target_path: str = WORKSPACE_DIR) -> str:
-    """Р В РЎвЂєР РЋРІР‚С™Р В РЎвЂќР РЋР вЂљР РЋРІР‚в„–Р В Р вЂ Р В Р’В°Р В Р’ВµР РЋРІР‚С™ Р В РЎвЂ”Р В Р’В°Р В РЎвЂ”Р В РЎвЂќР РЋРЎвЂњ Р В РЎвЂР В Р’В»Р В РЎвЂ Р РЋРІР‚С›Р В Р’В°Р В РІвЂћвЂ“Р В Р’В» Р В Р вЂ  VS Code (Р РЋРІР‚С™Р В РЎвЂўР В Р’В»Р РЋР Р‰Р В РЎвЂќР В РЎвЂў Р В Р вЂ Р В Р вЂ¦Р РЋРЎвЂњР РЋРІР‚С™Р РЋР вЂљР В РЎвЂ C:\\XiaoZhi-PC)."""
+    """Открывает папку или файл в VS Code (только внутри C:\\XiaoZhi-PC)."""
     abs_path = os.path.abspath(target_path)
     if not abs_path.startswith(BASE_DIR):
-        return "Р В РІР‚СњР В РЎвЂўР РЋР С“Р РЋРІР‚С™Р РЋРЎвЂњР В РЎвЂ” Р РЋР вЂљР В Р’В°Р В Р’В·Р РЋР вЂљР В Р’ВµР РЋРІвЂљВ¬Р В Р’ВµР В Р вЂ¦ Р РЋРІР‚С™Р В РЎвЂўР В Р’В»Р РЋР Р‰Р В РЎвЂќР В РЎвЂў Р В РЎвЂќ C:\\XiaoZhi-PC."
+        return "Доступ разрешен только к C:\\XiaoZhi-PC."
     subprocess.Popen(["code", abs_path], shell=True)
-    res = f"Р В РЎвЂєР РЋРІР‚С™Р В РЎвЂќР РЋР вЂљР РЋРІР‚в„–Р РЋРІР‚С™Р В РЎвЂў Р В Р вЂ  VS Code: {abs_path}"
+    res = f"Открыто в VS Code: {abs_path}"
     _log_event("open_in_vscode", {"target_path": abs_path}, res)
     return res
 
 @mcp.tool()
 def git_sync_project(commit_message: str = "Voice auto-sync via Johnny") -> str:
-    """Р В РІР‚ВР В Р’ВµР В Р’В·Р В РЎвЂўР В РЎвЂ”Р В Р’В°Р РЋР С“Р В Р вЂ¦Р В РЎвЂў Р РЋРІР‚С›Р В РЎвЂР В РЎвЂќР РЋР С“Р В РЎвЂР РЋР вЂљР РЋРЎвЂњР В Р’ВµР РЋРІР‚С™ Р В РЎвЂ Р В РЎвЂўР РЋРІР‚С™Р В РЎвЂ”Р РЋР вЂљР В Р’В°Р В Р вЂ Р В Р’В»Р РЋР РЏР В Р’ВµР РЋРІР‚С™ Р РЋР вЂљР В Р’В°Р В Р’В·Р РЋР вЂљР В Р’ВµР РЋРІвЂљВ¬Р В Р’ВµР В Р вЂ¦Р В Р вЂ¦Р РЋРІР‚в„–Р В Р’Вµ Р РЋРІР‚С›Р В Р’В°Р В РІвЂћвЂ“Р В Р’В»Р РЋРІР‚в„– Р В РЎвЂ”Р РЋР вЂљР В РЎвЂўР В Р’ВµР В РЎвЂќР РЋРІР‚С™Р В Р’В° Р В Р вЂ¦Р В Р’В° GitHub."""
+    """Безопасно фиксирует и отправляет разрешенные файлы проекта на GitHub."""
     safe_msg = re.sub(r"[\"'\`;$|&]", "", commit_message).strip() or "Voice auto-sync"
     cmd = f'git -C "{BASE_DIR}" add .gitignore .env.example README.md ROADMAP.md Dockerfile docker-compose.yml mcp_pipe.py pc_agent.py; git -C "{BASE_DIR}" commit -m "{safe_msg}"; git -C "{BASE_DIR}" push -u origin main'
     return run_safe_powershell(cmd)
 
 @mcp.tool()
 def search_workspace_docs(query: str) -> str:
-    """Р В Р’ВР РЋРІР‚В°Р В Р’ВµР РЋРІР‚С™ Р В РЎвЂР В Р вЂ¦Р РЋРІР‚С›Р В РЎвЂўР РЋР вЂљР В РЎВР В Р’В°Р РЋРІР‚В Р В РЎвЂР РЋР вЂ№ Р В РЎвЂ”Р В РЎвЂў Р РЋРІР‚С™Р В Р’ВµР В РЎвЂќР РЋР С“Р РЋРІР‚С™Р В РЎвЂўР В Р вЂ Р РЋРІР‚в„–Р В РЎВ Р РЋРІР‚С›Р В Р’В°Р В РІвЂћвЂ“Р В Р’В»Р В Р’В°Р В РЎВ Р В Р вЂ Р В Р вЂ¦Р РЋРЎвЂњР РЋРІР‚С™Р РЋР вЂљР В РЎвЂ C:\\XiaoZhi-PC\\workspace."""
+    """Ищет информацию по текстовым файлам внутри C:\\XiaoZhi-PC\\workspace."""
     q = query.lower().strip()
     if not q:
-        return "Р В Р в‚¬Р В РЎвЂќР В Р’В°Р В Р’В¶Р В РЎвЂР РЋРІР‚С™Р В Р’Вµ Р В РЎвЂ”Р В РЎвЂўР В РЎвЂР РЋР С“Р В РЎвЂќР В РЎвЂўР В Р вЂ Р РЋРІР‚в„–Р В РІвЂћвЂ“ Р В Р’В·Р В Р’В°Р В РЎвЂ”Р РЋР вЂљР В РЎвЂўР РЋР С“."
+        return "Укажите поисковый запрос."
     matches = []
     for root, _, files in os.walk(WORKSPACE_DIR):
         for fname in files:
@@ -364,11 +364,11 @@ def search_workspace_docs(query: str) -> str:
                     with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
                         for idx, line in enumerate(f, 1):
                             if q in line.lower():
-                                matches.append(f"{fname} (РЎРѓРЎвЂљРЎР‚. {idx}): {line.strip()[:120]}")
+                                matches.append(f"{fname} (стр. {idx}): {line.strip()[:120]}")
                 except Exception:
                     pass
-    res = "\n".join(matches[:15]) if matches else f"Р В Р Р‹Р В РЎвЂўР В Р вЂ Р В РЎвЂ”Р В Р’В°Р В РўвЂР В Р’ВµР В Р вЂ¦Р В РЎвЂР В РІвЂћвЂ“ Р В РЎвЂ”Р В РЎвЂў Р В Р’В·Р В Р’В°Р В РЎвЂ”Р РЋР вЂљР В РЎвЂўР РЋР С“Р РЋРЎвЂњ '{query}' Р В Р вЂ¦Р В Р’Вµ Р В Р вЂ¦Р В Р’В°Р В РІвЂћвЂ“Р В РўвЂР В Р’ВµР В Р вЂ¦Р В РЎвЂў."
-    _log_event("search_workspace_docs", {"query": query}, f"Р В РЎСљР В Р’В°Р В РІвЂћвЂ“Р В РўвЂР В Р’ВµР В Р вЂ¦Р В РЎвЂў: {len(matches)}")
+    res = "\n".join(matches[:15]) if matches else f"Совпадений по запросу '{query}' не найдено."
+    _log_event("search_workspace_docs", {"query": query}, f"Найдено: {len(matches)}")
     return res
 
 @mcp.tool()
@@ -426,42 +426,42 @@ def phone_send_ntfy(message: str, attach_screenshot: bool = False) -> str:
 
 @mcp.tool()
 def pc_get_weather(city: str = "") -> str:
-    """Р В РЎСџР В РЎвЂўР В Р’В»Р РЋРЎвЂњР РЋРІР‚РЋР В Р’В°Р В Р’ВµР РЋРІР‚С™ Р РЋРІР‚С™Р В Р’ВµР В РЎвЂќР РЋРЎвЂњР РЋРІР‚В°Р РЋРЎвЂњР РЋР вЂ№ Р В РЎвЂ”Р В РЎвЂўР В РЎвЂ“Р В РЎвЂўР В РўвЂР РЋРЎвЂњ Р В Р’В±Р В Р’ВµР В Р’В· API-Р В РЎвЂќР В Р’В»Р РЋР вЂ№Р РЋРІР‚РЋР В Р’ВµР В РІвЂћвЂ“."""
+    """Получает текущую погоду без API-ключей."""
     target = city.strip() if city.strip() else os.getenv("DEFAULT_CITY", "Saint-Petersburg")
     url = "https://" + "wttr.in" + f"/{target}?format=3&lang=ru"
     try:
         r = requests.get(url, timeout=8)
-        res = r.text.strip() if r.ok else f"Р В РЎвЂєР РЋРІвЂљВ¬Р В РЎвЂР В Р’В±Р В РЎвЂќР В Р’В° Р В РЎвЂ”Р В РЎвЂўР В РЎвЂ“Р В РЎвЂўР В РўвЂР РЋРІР‚в„–: {r.status_code}"
+        res = r.text.strip() if r.ok else f"Ошибка погоды: {r.status_code}"
     except Exception as e:
-        res = f"Р В Р Р‹Р В Р’В±Р В РЎвЂўР В РІвЂћвЂ“ Р В РЎвЂ”Р В РЎвЂўР В РЎвЂ“Р В РЎвЂўР В РўвЂР РЋРІР‚в„–: {str(e)}"
+        res = f"Сбой погоды: {str(e)}"
     _log_event("pc_get_weather", {"city": target}, res)
     return res
 
 @mcp.tool()
 def manage_notes(action: str, text: str = "") -> str:
-    """Р В Р в‚¬Р В РЎвЂ”Р РЋР вЂљР В Р’В°Р В Р вЂ Р В Р’В»Р РЋР РЏР В Р’ВµР РЋРІР‚С™ Р В Р’В·Р В Р’В°Р В РЎВР В Р’ВµР РЋРІР‚С™Р В РЎвЂќР В Р’В°Р В РЎВР В РЎвЂ: add, read, clear."""
+    """Управляет заметками: add, read, clear."""
     notes_file = os.path.join(WORKSPACE_DIR, "notes.md")
     if action == "add" and text.strip():
         with open(notes_file, "a", encoding="utf-8") as f:
             f.write(f"- {text.strip()}\n")
-        res = f"Р В РІР‚вЂќР В Р’В°Р В РЎвЂ”Р В РЎвЂР РЋР С“Р В Р’В°Р В Р вЂ¦Р В РЎвЂў: {text.strip()}"
+        res = f"Записано: {text.strip()}"
     elif action == "read":
-        res = open(notes_file, "r", encoding="utf-8").read().strip() if os.path.exists(notes_file) else "Р В РІР‚вЂќР В Р’В°Р В РЎВР В Р’ВµР РЋРІР‚С™Р В РЎвЂўР В РЎвЂќ Р В Р вЂ¦Р В Р’ВµР РЋРІР‚С™."
+        res = open(notes_file, "r", encoding="utf-8").read().strip() if os.path.exists(notes_file) else "Заметок нет."
     elif action == "clear":
         open(notes_file, "w", encoding="utf-8").close()
-        res = "Р В РІР‚вЂќР В Р’В°Р В РЎВР В Р’ВµР РЋРІР‚С™Р В РЎвЂќР В РЎвЂ Р В РЎвЂўР РЋРІР‚РЋР В РЎвЂР РЋРІР‚В°Р В Р’ВµР В Р вЂ¦Р РЋРІР‚в„–."
+        res = "Заметки очищены."
     else:
-        res = "Р В Р в‚¬Р В РЎвЂќР В Р’В°Р В Р’В¶Р В РЎвЂР РЋРІР‚С™Р В Р’Вµ action: add, read Р В РЎвЂР В Р’В»Р В РЎвЂ clear."
+        res = "Укажите action: add, read или clear."
     _log_event("manage_notes", {"action": action}, res)
     return res
 
 @mcp.tool()
 def capture_esp32_logs(seconds: int = 10) -> str:
-    """Р В Р Р‹Р РЋРІР‚РЋР В РЎвЂР РЋРІР‚С™Р РЋРІР‚в„–Р В Р вЂ Р В Р’В°Р В Р’ВµР РЋРІР‚С™ Р РЋР С“Р В РЎвЂР РЋР С“Р РЋРІР‚С™Р В Р’ВµР В РЎВР В Р вЂ¦Р РЋРІР‚в„–Р В Р’Вµ Р В Р’В»Р В РЎвЂўР В РЎвЂ“Р В РЎвЂ Р РЋР С“ Р В РЎвЂќР В РЎвЂўР В Р’В»Р В РЎвЂўР В Р вЂ¦Р В РЎвЂќР В РЎвЂ ESP32-S3 (COM6)."""
+    """Считывает системные логи с колонки ESP32-S3 (COM6)."""
     ports = list(serial.tools.list_ports.comports())
     esp_port = next((p.device for p in ports if p.device == "COM6" or "usb" in (p.description or "").lower()), None)
     if not esp_port:
-        return "COM-Р В РЎвЂ”Р В РЎвЂўР РЋР вЂљР РЋРІР‚С™ ESP32-S3 Р В Р вЂ¦Р В Р’Вµ Р В Р вЂ¦Р В Р’В°Р В РІвЂћвЂ“Р В РўвЂР В Р’ВµР В Р вЂ¦."
+        return "COM-порт ESP32-S3 не найден."
     log_path = os.path.join(LOGS_DIR, "esp32_serial.log")
     collected = []
     try:
@@ -473,19 +473,19 @@ def capture_esp32_logs(seconds: int = 10) -> str:
                     collected.append(line)
         with open(log_path, "a", encoding="utf-8") as f:
             f.write(f"\n--- {datetime.datetime.now().isoformat()} ---\n" + "\n".join(collected) + "\n")
-        res = f"Р В Р Р‹Р В Р вЂ¦Р РЋР РЏР РЋРІР‚С™Р В РЎвЂў {len(collected)} Р РЋР С“Р РЋРІР‚С™Р РЋР вЂљР В РЎвЂўР В РЎвЂќ Р РЋР С“ {esp_port}."
+        res = f"Снято {len(collected)} строк с {esp_port}."
     except Exception as e:
-        res = f"Р В РЎвЂєР РЋРІвЂљВ¬Р В РЎвЂР В Р’В±Р В РЎвЂќР В Р’В° Р РЋРІР‚РЋР РЋРІР‚С™Р В Р’ВµР В Р вЂ¦Р В РЎвЂР РЋР РЏ {esp_port}: {str(e)}"
+        res = f"Ошибка чтения {esp_port}: {str(e)}"
     _log_event("capture_esp32_logs", {"port": esp_port}, res)
     return res
 
 @mcp.tool()
 def ha_list_devices() -> str:
-    """Р В РІР‚в„ўР В РЎвЂўР В Р’В·Р В Р вЂ Р РЋР вЂљР В Р’В°Р РЋРІР‚В°Р В Р’В°Р В Р’ВµР РЋРІР‚С™ Р РЋР С“Р В РЎвЂ”Р В РЎвЂР РЋР С“Р В РЎвЂўР В РЎвЂќ Р В Р вЂ Р РЋР С“Р В Р’ВµР РЋРІР‚В¦ Р РЋРЎвЂњР РЋР С“Р РЋРІР‚С™Р РЋР вЂљР В РЎвЂўР В РІвЂћвЂ“Р РЋР С“Р РЋРІР‚С™Р В Р вЂ  Р РЋРЎвЂњР В РЎВР В Р вЂ¦Р В РЎвЂўР В РЎвЂ“Р В РЎвЂў Р В РўвЂР В РЎвЂўР В РЎВР В Р’В° Р В РЎвЂР В Р’В· Home Assistant."""
+    """Возвращает список всех устройств умного дома из Home Assistant."""
     ha_url = os.getenv("HA_URL", "http://" + "127.0.0.1" + ":8123").rstrip("/")
     ha_token = os.getenv("HA_TOKEN", "").strip()
     if not ha_token:
-        return "HA_TOKEN Р В Р вЂ¦Р В Р’Вµ Р В Р’В·Р В Р’В°Р В РўвЂР В Р’В°Р В Р вЂ¦."
+        return "HA_TOKEN не задан."
     try:
         headers = {"Authorization": f"Bearer {ha_token}", "Content-Type": "application/json"}
         resp = requests.get(f"{ha_url}/api/states", headers=headers, timeout=8)
@@ -495,33 +495,33 @@ def ha_list_devices() -> str:
             if eid.startswith(("switch.", "light.", "climate.", "cover.", "sensor.", "vacuum.")):
                 fname = item.get("attributes", {}).get("friendly_name", eid)
                 devices.append(f"{fname} [{eid}]: {item.get('state')}")
-        res = "\n".join(devices) if devices else "Р В Р в‚¬Р РЋР С“Р РЋРІР‚С™Р РЋР вЂљР В РЎвЂўР В РІвЂћвЂ“Р РЋР С“Р РЋРІР‚С™Р В Р вЂ Р В Р’В° Р В Р вЂ¦Р В Р’Вµ Р В Р вЂ¦Р В Р’В°Р В РІвЂћвЂ“Р В РўвЂР В Р’ВµР В Р вЂ¦Р РЋРІР‚в„–."
+        res = "\n".join(devices) if devices else "Устройства не найдены."
     except Exception as e:
-        res = f"Р В РЎвЂєР РЋРІвЂљВ¬Р В РЎвЂР В Р’В±Р В РЎвЂќР В Р’В° HA: {str(e)}"
-    _log_event("ha_list_devices", {}, f"Р В РЎСљР В Р’В°Р В РІвЂћвЂ“Р В РўвЂР В Р’ВµР В Р вЂ¦Р В РЎвЂў Р РЋРЎвЂњР РЋР С“Р РЋРІР‚С™Р РЋР вЂљР В РЎвЂўР В РІвЂћвЂ“Р РЋР С“Р РЋРІР‚С™Р В Р вЂ : {len(res.splitlines())}")
+        res = f"Ошибка HA: {str(e)}"
+    _log_event("ha_list_devices", {}, f"Найдено устройств: {len(res.splitlines())}")
     return res
 
 @mcp.tool()
 def ha_control_device(entity_id: str, action: str) -> str:
-    """Р В Р в‚¬Р В РЎвЂ”Р РЋР вЂљР В Р’В°Р В Р вЂ Р В Р’В»Р РЋР РЏР В Р’ВµР РЋРІР‚С™ Р РЋРЎвЂњР РЋР С“Р РЋРІР‚С™Р РЋР вЂљР В РЎвЂўР В РІвЂћвЂ“Р РЋР С“Р РЋРІР‚С™Р В Р вЂ Р В РЎвЂўР В РЎВ Р В Р вЂ  Home Assistant (turn_on, turn_off, toggle, start, return_to_base)."""
+    """Управляет устройством в Home Assistant (turn_on, turn_off, toggle, start, return_to_base)."""
     ha_url = os.getenv("HA_URL", "http://" + "127.0.0.1" + ":8123").rstrip("/")
     ha_token = os.getenv("HA_TOKEN", "").strip()
     domain = entity_id.split(".")[0] if "." in entity_id else "homeassistant"
     try:
         headers = {"Authorization": f"Bearer {ha_token}", "Content-Type": "application/json"}
         resp = requests.post(f"{ha_url}/api/services/{domain}/{action}", headers=headers, json={"entity_id": entity_id}, timeout=8)
-        res = f"Р В РІР‚в„ўР РЋРІР‚в„–Р В РЎвЂ”Р В РЎвЂўР В Р’В»Р В Р вЂ¦Р В Р’ВµР В Р вЂ¦Р В РЎвЂў: {action} Р В РўвЂР В Р’В»Р РЋР РЏ {entity_id}." if resp.ok else f"Р В РЎвЂєР РЋРІвЂљВ¬Р В РЎвЂР В Р’В±Р В РЎвЂќР В Р’В°: {resp.status_code}"
+        res = f"Выполнено: {action} для {entity_id}." if resp.ok else f"Ошибка: {resp.status_code}"
     except Exception as e:
-        res = f"Р В Р Р‹Р В Р’В±Р В РЎвЂўР В РІвЂћвЂ“ Р РЋРЎвЂњР В РЎвЂ”Р РЋР вЂљР В Р’В°Р В Р вЂ Р В Р’В»Р В Р’ВµР В Р вЂ¦Р В РЎвЂР РЋР РЏ: {str(e)}"
+        res = f"Сбой управления: {str(e)}"
     _log_event("ha_control_device", {"entity_id": entity_id, "action": action}, res)
     return res
 
 @mcp.tool()
 def write_workspace_file(filename: str, content: str) -> str:
-    """Р В РІР‚ВР В Р’ВµР В Р’В·Р В РЎвЂўР В РЎвЂ”Р В Р’В°Р РЋР С“Р В Р вЂ¦Р В РЎвЂў Р РЋР С“Р В РЎвЂўР В Р’В·Р В РўвЂР В Р’В°Р В Р’ВµР РЋРІР‚С™ Р В РЎвЂР В Р’В»Р В РЎвЂ Р В РЎвЂ”Р В Р’ВµР РЋР вЂљР В Р’ВµР В Р’В·Р В Р’В°Р В РЎвЂ”Р В РЎвЂР РЋР С“Р РЋРІР‚в„–Р В Р вЂ Р В Р’В°Р В Р’ВµР РЋРІР‚С™ Р РЋРІР‚С›Р В Р’В°Р В РІвЂћвЂ“Р В Р’В» Р В Р вЂ Р В Р вЂ¦Р РЋРЎвЂњР РЋРІР‚С™Р РЋР вЂљР В РЎвЂ Р В РЎвЂ”Р В Р’В°Р В РЎвЂ”Р В РЎвЂќР В РЎвЂ C:\\XiaoZhi-PC\\workspace."""
+    """Безопасно создает или перезаписывает файл внутри папки C:\\XiaoZhi-PC\\workspace."""
     safe_name = os.path.basename(filename)
     if not safe_name:
-        return "Р В РЎСљР В Р’ВµР В РЎвЂќР В РЎвЂўР РЋР вЂљР РЋР вЂљР В Р’ВµР В РЎвЂќР РЋРІР‚С™Р В Р вЂ¦Р В РЎвЂўР В Р’Вµ Р В РЎвЂР В РЎВР РЋР РЏ Р РЋРІР‚С›Р В Р’В°Р В РІвЂћвЂ“Р В Р’В»Р В Р’В°."
+        return "Некорректное имя файла."
     target_path = os.path.join(WORKSPACE_DIR, safe_name)
     _create_auto_backup("pre_write")
     try:
@@ -529,7 +529,7 @@ def write_workspace_file(filename: str, content: str) -> str:
             f.write(content)
         res = f"File saved: {target_path} ({len(content)} bytes)."
     except Exception as e:
-        res = f"Р В РЎвЂєР РЋРІвЂљВ¬Р В РЎвЂР В Р’В±Р В РЎвЂќР В Р’В° Р В Р’В·Р В Р’В°Р В РЎвЂ”Р В РЎвЂР РЋР С“Р В РЎвЂ Р РЋРІР‚С›Р В Р’В°Р В РІвЂћвЂ“Р В Р’В»Р В Р’В°: {str(e)}"
+        res = f"Ошибка записи файла: {str(e)}"
     _log_event("write_workspace_file", {"filename": safe_name, "bytes": len(content)}, res)
     return res
 

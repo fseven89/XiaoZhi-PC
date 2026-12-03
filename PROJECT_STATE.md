@@ -107,3 +107,14 @@ Home Assistant (аквариум Mijia, пылесос Viomi), Silero TTS, OTA :
 - 4 BSOD за 30.11–02.12 (`0x50`, `0x1E`, `0x135`), падение Defender и OpenSSH; MemTest86 не пройден;
 - гараж (Sonoff) офлайн, автобэкапы HA ни разу не выполнялись;
 - `lessons_learned.json`: ID коллизируют (`auto_31` x8), ~20 из 22 «уроков» — один и тот же текст.
+
+## 2026-12-03 — Прошивка собрана и залита (v4.3 → build 0x2aa9e0)
+- `xiaozhi.bin` 2 796 000 Б, app-партиция 0x3f0000, запас 32%.
+- QEMU: `[OK / ВЫПОЛНЕНО]`, docker rc=0.
+- OTA на 192.168.0.6:8090: <результат>.
+- Сборка воспроизводима: два прогона дали идентичный размер.
+- Решённые блокеры: урезанный `main/idf_component.yml`, непробрасываемый
+  `SDKCONFIG`, CRLF-шум, `esp_audio_codec`, `esp_private/gdma.h`,
+  `ble_gap_cancel`→`ble_gap_disc_cancel`, отсутствующий `PowerSaveTimer::SetTimeout`,
+  NimBLE-дефект `ble_sm_deinit` (AUDIT D-01).
+- Тег: `build-green-2026-12-03`.

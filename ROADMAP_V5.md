@@ -50,7 +50,7 @@
 | # | Задача |
 |---|---|
 | 4.1 | Единый `docs/` + `MASTER_CONTEXT.md` как точка входа, актуализировать после каждого блока |
-| 4.2 | `.gitignore`/`.gitattributes` в обоих репозиториях, запрет секретов, pre-commit проверка на `РІР‚` |
+| 4.2 | `.gitignore`/`.gitattributes` в обоих репозиториях, запрет секретов, pre-commit проверка на `вЂ` |
 | 4.3 | Ротация `logs/` и `johnny_audit.jsonl` (сейчас растут без предела) |
 | 4.4 | `lesson`: перед каждым push — проверка `git ls-files | Select-String "\.env|secrets"` |
 

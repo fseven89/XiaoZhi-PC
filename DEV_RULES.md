@@ -12,7 +12,7 @@
 3. **Кодировка.** `.py/.md/.json/.h/.cc/.txt` — UTF-8 БЕЗ BOM. `.ps1` с кириллицей — UTF-8 С BOM.
    `.gitattributes` = `* text=auto eol=lf`, `git config core.autocrlf false`.
    После любой автоправки — проверка на порчу:
-   `Select-String -Path <файлы> -Pattern "РІР‚|Р РЋ|Р В Р"` → должно быть пусто.
+   `Select-String -Path <файлы> -Pattern "вЂ|Р Ў|Р В Р"` → должно быть пусто.
 
 4. **Верификация правки.** Патч считается применённым только после подтверждения диффом:
    `git diff -w -- <файл>` (или `git show HEAD:<файл>` как эталон).

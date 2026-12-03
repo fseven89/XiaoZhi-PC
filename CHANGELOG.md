@@ -8,7 +8,7 @@
   (было `BREAD_COMPACT_WIFI` — docker-compose не пробрасывал `SDKCONFIG`).
 - `components/esphome__esp-hub75/CMakeLists.txt`: добавлены `esp_driver_dma`, `esp_hal_dma`
   (`fatal error: esp_private/gdma.h` на IDF 6.0).
-- `main/CMakeLists.txt`: снята порча UTF-8 (`—` → `РІР‚вЂќ`).
+- `main/CMakeLists.txt`: снята порча UTF-8 (`—` → `—`).
 - Git: `core.autocrlf=false` + `.gitattributes` (`* text=auto eol=lf`) — устранён
   «весь репозиторий modified». `.gitignore` восстановлен из HEAD~1 и дополнен.
 - Из индекса убраны `sdkconfig.old`, `main/assets/lang_config.h`.

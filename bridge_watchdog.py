@@ -136,14 +136,20 @@ def send_cloud_heartbeat():
     try:
         from dotenv import load_dotenv
         import requests
-        load_dotenv(os.path.join(BASE_DIR, ".env"))
+        load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
         vps_url = os.getenv("CLOUD_VPS_URL", "").strip().rstrip("/")
         if not vps_url:
             return
-        secret = os.getenv("CLOUD_HEARTBEAT_SECRET", "johnny_sbge_2077").strip()
-        requests.post(f"{vps_url}/sbge-heartbeat", headers={"X-SBGE-Token": secret}, timeout=4)
-    except Exception:
-        pass
+        secret = os.getenv("CLOUD_HEARTBEAT_SECRET", "").strip()
+        if not secret:
+            _log("Пульс: CLOUD_HEARTBEAT_SECRET не задан")
+            return
+        resp = requests.post(f"{vps_url}/sbge-heartbeat",
+                             headers={"X-SBGE-Token": secret}, timeout=4)
+        if resp.status_code != 200:
+            _log("Пульс не принят облаком:", resp.status_code, resp.text[:80])
+    except Exception as e:
+        _log("Пульс не ушёл:", repr(e))
 
 
 def notify_startup():
@@ -160,9 +166,11 @@ def notify_startup():
 
 
 try:
+    from dotenv import load_dotenv
     sys.path.insert(0, BASE_DIR)
+    load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
     import dpapi_vault as _dpapi_vault
-    _dpapi_vault.load_dpapi_into_environ()
+    _dpapi_vault.load_dpapi_into_environ()  # setdefault: сейф заполняет только пропущенное
 except Exception:
     pass
 

@@ -5,9 +5,9 @@ import psutil, requests, mss, serial, serial.tools.list_ports
 from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer
 
+load_dotenv(r"C:\XiaoZhi-PC\.env", override=True)
 import dpapi_vault as _dpapi_vault
-_dpapi_vault.load_dpapi_into_environ()
-load_dotenv(r"C:\XiaoZhi-PC\.env", override=False)
+_dpapi_vault.load_dpapi_into_environ()  # setdefault: сейф заполняет только пропущенное
 
 BASE_DIR = r"C:\XiaoZhi-PC"
 STATE_FILE = os.path.join(BASE_DIR, "state.json")

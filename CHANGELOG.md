@@ -1,3 +1,23 @@
+## [2026-12-04] — Ревизия артефактов workspace и оставшихся документов
+
+### Прочитано
+19 файлов из `workspace/` и `logs/`, плюс `AI_ONBOARDING.md`, оба `AUDIT_*`, `docs/OTA_SAFETY_NOTES.md`.
+Два файла сознательно не читались как агрегаты уже прочитанного: `PROJECT_MASTER_ARCHIVE_V4.md` (1118 строк)
+и `workspace/REVIEW_BUNDLE.md` (255 КБ, собирается `tools/build_review_bundle.py`).
+
+### Главное
+- **`docs/OTA_SAFETY_NOTES.md` описывает исправление, которого нет в коде:** в `application.cc` нет
+  ни `ota_in_progress_`, ни `exchange(`. Отсюда и мёртвая защита от повторного OTA. Правка готова в этапе 2.
+- **`rma_whea_events.csv` — 28 событий WHEA-Logger 47** (Memory, Corrected Machine Check) от 23.06.2026
+  до 03.12.2026 с физическими адресами — готовый пакет доказательств для RMA Kingston.
+- **`dialog_tally.txt` восстановим:** `tools/fix_encoding.py` лечит 73 строки (двойная перекодировка), в отличие
+  от 5 комментариев прошивки, где текст потерян (`?`).
+- **Проверка отчётов ИИ:** `ai_comparison.md` — галлюцинация без единого числа; `vscode_full_analysis_report.md`
+  предлагает Copilot (противоречит правилу 6) и VS Code как линию СБГЭ (противоречит `MODERNIZATION_STAGE_v1`);
+  `test_full_audit.txt` — три строки без содержания.
+- **`AUDIT_FULL` опередил код:** там написано «сторож теперь сообщает всё», но `send_cloud_heartbeat()` всё ещё
+  глотал ошибки до сегодняшней правки F.
+
 ## [2026-12-04] — Этап 1b: секрет .env главнее сейфа, пульс в облако заработал
 
 ### Найдено измерением

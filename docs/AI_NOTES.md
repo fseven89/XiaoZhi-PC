@@ -8,7 +8,7 @@
 
 ## Среда (замер 04.12.2026)
 - Станция: Lenovo Legion 5 15ARH05H (Ryzen 7 4800H, 32 ГБ, RTX 2060), Windows 11 24H2
-- Shell: **PowerShell 7.7.0 Core** (не 5.1 — проверено `$PSVersionTable`)
+- Shell: **Chatbox-сессия — PowerShell 7.7.0 Core**; сам агент (`run_safe_powershell`) вызывает `powershell.exe` = **Windows PowerShell 5.1** (`C:\Windows\System32\WindowsPowerShell\v1.0`). Оба утверждения верны, каждое в своём контексте (проверено `Get-Command`)
 - Node v26.13.0 / npm 11.20.0 (`C:\Program Files\nodejs`), Python 3.15 (`C:\Python315`), venv проекта
 - BIOS: FSCN28WW (21.09.2023) — обновлять только после закрытия вопроса с памятью
 - Железо: ESP32-S3 N16R8 COOLKIT_XZ_02, порт COM6

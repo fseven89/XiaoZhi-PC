@@ -1,3 +1,14 @@
+> ## ⚠️ ПРОВЕРЕНО 2026-12-04 — ОПИСАННОГО НИЖЕ ИСПРАВЛЕНИЯ В КОДЕ НЕТ
+>
+> Поиск по `xiaozhi-esp32/main/application.cc`: **ни `ota_in_progress_`, ни `exchange(` не найдены.**
+> Флаг объявлен в `application.h:152` (`std::atomic<bool> ota_in_progress_{false}`) и доступен через
+> `IsOtaInProgress()`, но **нигде не выставляется**, поэтому проверки в `mcp_server.cc:177,200`
+> всегда видят `false` — защита от повторного OTA мёртвая.
+>
+> Этот документ описывает **замысел**, а не текущее состояние. Готовый патч —
+> `tools/patch_stage2_firmware.py`, правка 2 (RAII-обёртка, выставляющая флаг).
+> См. `FACT_BASE_2026-12-04.md`, разделы 14 и 20.
+
 # OTA Safety — reentrancy protection notes
 
 ## Architecture (who answers for what)

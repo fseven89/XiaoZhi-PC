@@ -1,15 +1,63 @@
-# XiaoZhi-PC: Энграмма «Джонни Сильверхенда» (v4.1)
+# XiaoZhi-PC: Энграмма «Джонни Сильверхенда»
 
 **Автор:** Курчицикий М.С (`fseven89`) | **Лицензия:** MIT (`LICENSE`)
+**Состояние на 2026-12-04.** Документация: [`docs/README.md`](docs/README.md) — указатель, с него начинать.
 
-## Актуальная архитектура (v4.1)
+Гибридный голосовой ассистент из трёх контуров:
 
-- **Аппаратная платформа:** XiaoZhi AI (`COOLKIT_XZ_02`, ESP32-S3 N16R8, дисплей ST7789 240×240, UART `COM6`). Резервный заводской дамп: `firmware-backup/factory_16mb_backup.bin`.
-- **Интерфейс прошивки (`Relic HUD v4.1`):** кастомный оверлей `lv_layer_top()` и палитра Cyberpunk 2077 (`#0A0508`, `#FF2A3C`, `#FCEE09`, `#08232C`), волновой спектроанализатор голоса и динамический статус чипа (`RELIC // SYNC`, `RELIC // SCAN`, `JOHNNY // LIVE`). Свободная внутренняя SRAM: **~150.8 КБ**.
-- **Локальный живой голос (`Silero TTS v4_ru`):** автономный Docker-микросервис `xiaozhi-silero-tts` (`127.0.0.1:8010`, голос `eugene`/`aidar`), подключённый через MCP-инструмент `speak_johnny_voice` с резервом на Windows SAPI.
-- **ИТ-СБГЭ (`failover_power_grid.py`):** каскад гарантированного выполнения задач `Ввод 1 (DeepSeek) -> АВР -> Ввод 2 (GPT-4o-mini) -> ИБП (буфер) -> ДГУ (локальная Ollama johnny-local на :11434)`.
-- **Отказоустойчивость и OTA 24/7 (`bridge_watchdog.py`):** защита мьютексом, автоподъём Ollama и Silero TTS, непрерывный лог `COM6` (`esp32_serial_logger.py`), постоянный локальный HTTP-сервер беспроводной прошивки (`0.0.0.0:8090` -> `logs/ota_server.log`).
-- **Безопасность (`dpapi_vault.py` + `redline_guard.py`):** шифрование секретов в `vault.dpapi` через нативный **Windows DPAPI (`CurrentUser`)**, DLP-цензор исходящего трафика и подтверждение критических команд по коду.
-- **Интеграции:** Home Assistant (`127.0.0.1:8123`, управление светом и сброс расходников Viomi V7), двусторонняя связь и Vision Inbox со смартфоном Poco F7 через `ntfy.sh` (`RFC-2047`), облачный мониторинг Cloudflare Worker + KV (`cloud_sentinel.py`), автотесты `pytest`.
+1. **Терминал** — ESP32-S3 N16R8, плата COOLKIT_XZ_02 (`nologo/xingzhi-cube-1.54tft-wifi`), экран 1.54" ST7789, порт COM6. Прошивка ESP-IDF v6.0.3, `nologo` Relic HUD, 15 MCP-инструментов на плате.
+2. **Облако** — `api.xiaozhi.me` (ASR/LLM/TTS), Telegram-бот, ntfy.sh, Cloudflare Worker `blue-pond-f7d4` (пульс + тревоги, cron 1 мин).
+3. **ПК-узел** — `C:\XiaoZhi-PC`: сторож, мост MCP, агент с 40 инструментами, Ollama, Docker (Home Assistant, Silero TTS).
 
-Подробная техническая документация: [`ARCHITECTURE.md`](ARCHITECTURE.md) | Паспорт железа: [`HARDWARE_PASSPORT.md`](HARDWARE_PASSPORT.md) | Летопись изменений: [`CHANGELOG.md`](CHANGELOG.md).
+## Быстрый старт
+
+```powershell
+.\sync_johnny.ps1                     # pytest + рестарт контура + слепок (измерено 30,7 с)
+C:\XiaoZhi-PC\venv\Scripts\python.exe -m pytest -q    # тесты (12/12, 2,4 с)
+docker ps                             # 3 контейнера
+Get-Content C:\XiaoZhi-PC\logs\esp32_live.log -Tail 30
+```
+
+Проверка облака (пульс и состояние):
+
+```powershell
+$s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=\s*(.+)$').Matches.Groups[1].Value.Trim()
+(Invoke-WebRequest -Uri 'https://blue-pond-f7d4.justmiker.workers.dev/sbge-status' -Headers @{'X-SBGE-Token'=$s}).Content
+```
+
+## Что работает (замер 04.12.2026)
+
+Пять логических синглтонов; OTA-сервер :8090; Silero TTS :8010; Home Assistant :8123 (108 сущностей, 25 недоступны); inbox :8787; Ollama :11434 (`johnny-local`); облачный сторож ONLINE с пульсом < 1 с; тревоги доходят в ntfy; почта Telegram через Worker. Плата: SRAM ~125 КБ свободно, АКБ 97, паник за сутки нет.
+
+## Что не работает / открыто
+
+- **Хост нестабилен:** 28 событий WHEA «memory, corrected machine check», 26 баг-чеков с 06.06, неожиданные выключения. **MemTest86 не выполнен** — до этого сборка и прошивка не запускаются.
+- Плата за сутки трижды теряла USB (в журнале логгера 1 181 неудачное открытие COM6).
+- Облачный каскад работает, но локальная модель `johnny-local` в экспертных задачах галлюцинирует.
+- Гараж (Sonoff) офлайн; очиститель и термогигрометр вне подсети.
+- Прошивка: три защиты требуют правки (порог wake word, флаг OTA, сверка хеша) — патч готов, применение после памяти.
+
+## Ключевые документы
+
+| Документ | Назначение |
+|---|---|
+| [`docs/README.md`](docs/README.md) | Указатель: порядок чтения, статус каждого документа, архив |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Карта ответственности: контуры, модули, порты, потоки, точки отказа, инварианты |
+| [`docs/AUDIT_2026-12-04.md`](docs/AUDIT_2026-12-04.md) | Аудит: состояние, дефекты, оценки по 10 критериям, оптимизации, план |
+| [`docs/FACT_BASE_2026-12-04.md`](docs/FACT_BASE_2026-12-04.md) | Факт-база замеров, каждый факт с источником |
+| [`DEV_RULES.md`](DEV_RULES.md) | Регламент работы |
+| [`HARDWARE_PASSPORT.md`](HARDWARE_PASSPORT.md) | Железо и распиновка |
+| [`ROADMAP.md`](ROADMAP.md) | Этапы и критерии приёмки |
+| [`CHANGELOG.md`](CHANGELOG.md) | Летопись изменений с доказательствами |
+| [`docs/AI_NOTES.md`](docs/AI_NOTES.md) | Живой контекст и открытые вопросы |
+
+## Инварианты
+
+1. Прошивка собирается только через `docker compose --profile firmware run --rm xiaozhi-idf-builder idf.py -D SDKCONFIG=/project/sdkconfig.docker build`.
+2. Перед OTA — QEMU (`simulate_esp32_qemu.ps1`), допуск: нет паник и свободная SRAM > 100 КБ.
+3. Правка подтверждается только `git diff -w`; перед правкой — бэкап вне репозитория.
+4. Секреты не покидают ПК: `.env`, `vault.dpapi`, `ha-config`, `firmware-backup`, `vpn-config`.
+5. Один фоновый процесс одного типа (пять логических синглтонов).
+6. `.env` главнее сейфа; URL и латиницу голосом не произносить; пины 38, 21, 19/20, 26..37 не трогать.
+7. Отчёты ИИ — гипотеза, а не доказательство.
+8. Сборка и прошивка — только после закрытого MemTest86.

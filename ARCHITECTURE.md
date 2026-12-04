@@ -1,100 +1,140 @@
-# Архитектура проекта XiaoZhi-PC («Энграмма Джонни Сильверхенда»)
-**Версия:** 4.0-alpha (Защита RedLineGuard + CoreAudio + Сборка ESP-IDF v6.0.3) -> 4.0 (Прошивка ESP32-S3 и Голос)  
-**Автор:** Курчицикий М.С (fseven89) | **Лицензия:** MIT (LICENSE)
+# Полная архитектура XiaoZhi-PC — карта ответственности
 
-## 1. Диаграмма топологии системы (Гибридная СБГЭ 24/7)
+**Версия документа:** 2026-12-04 (первая редакция, собрана по замерам и чтению кода).
+**Метод:** только измерения и чтение исходников. Все числа имеют источник; числа из отчётов ИИ не использованы.
+**Спутники:** `docs/FACT_BASE_2026-12-04.md` (факт-база замеров), `docs/AUDIT_2026-12-04.md` (аудит и оценки), `docs/AI_NOTES.md` (живой контекст).
 
-```mermaid
-flowchart TB
-    subgraph CLOUD["Облако и Внешние шлюзы (24/7)"]
-        CF["Cloudflare Worker<br/>(blue-pond-f7d4 + SBGE_KV)"]
-        TG["Telegram Bot<br/>(@Xiaohzi_PC_bridge_bot)"]
-        NTFY["ntfy.sh<br/>(Двусторонний пуш/фото)"]
-        LLM_CLOUD["DeepSeek / GPT-4o-mini<br/>(ProxyAPI)"]
-    end
+---
 
-    subgraph PC["Вычислительный узел ПК (C:\XiaoZhi-PC)"]
-        WD["bridge_watchdog.py<br/>(Single-Instance msvcrt.locking)"]
-        AGENT["pc_agent.py<br/>(MCP Server: 39+ инструментов)"]
-        RL["RedLineGuard<br/>(Точка невозврата + DLP)"]
-        CA["CoreAudio API<br/>(Точная громкость Windows)"]
-        SBGE["failover_power_grid.py<br/>(АВР + ИБП буфер)"]
-        OLLAMA["Ollama (johnny-local)<br/>(Локальный ДГУ)"]
-        SLOG["esp32_serial_logger.py<br/>(pause_com6.flag)"]
-    end
+## 1. Три контура
 
-    subgraph HW["Аппаратный терминал (ESP32-S3 N16R8)"]
-        ESP["COOLKIT_XZ_02<br/>(ESP-IDF v6.0.3 / COM6)"]
-        HUD["ST7789 240x240<br/>(Relic v2.0 HUD Cyberpunk)"]
-        SUB["JohnnySubsystem<br/>(BLE-радар + Вебхуки + ESP-SR)"]
-    end
+| Контур | Что это | Ключевое |
+|---|---|---|
+| **1. Терминал** | ESP32-S3 N16R8, плата COOLKIT_XZ_02, профиль `nologo/xingzhi-cube-1.54tft-wifi` | ST7789 240×240, I2S Simplex, COM6, прошивка ESP-IDF v6.0.3, 15 MCP-инструментов |
+| **2. Облако** | `api.xiaozhi.me` (ASR+LLM+TTS), Telegram-бот, ntfy.sh, Cloudflare Worker `blue-pond-f7d4` + KV + cron | Живёт без ПК; сторож пульса и тревоги |
+| **3. ПК-узел** | `C:\XiaoZhi-PC`: сторож, мост MCP, агент (40 тулов), Ollama, Docker (HA, TTS) | Даёт агенту руки: файлы, ОС, дом, телефон |
 
-    TG <--> CF
-    NTFY <--> AGENT
-    CF -- "Cron 1 мин / Тревоги" --> NTFY
-    WD --> AGENT & SLOG
-    AGENT --> RL
-    RL -- "Разрешено" --> CA & SBGE
-    SBGE --> LLM_CLOUD
-    SBGE -- "Нет сети" --> OLLAMA
-    SLOG <-- "UART COM6" --> ESP
-    AGENT <-- "MCP Pipe" --> ESP
-    ESP --- HUD & SUB
-```
+Поток данных по кругу: голос → ASR/LLM в облаке → облако вызывает инструменты по MCP через `mcp_pipe` → агент на ПК исполняет → результат обратно в облако → TTS → динамик терминала.
 
-## 2. Основные контуры и компоненты
-* **Аппаратный терминал:** XiaoZhi AI (`ESP32-S3 N16R8`, `COOLKIT_XZ_02`, профиль `nologo/xingzhi-cube-1.54tft-wifi`, 1.54" ST7789, Simplex, `COM6` -> `logs/esp32_live.log`).
-* **Бесплатный облачный узел (Cloudflare 24/7):** Worker `blue-pond-f7d4.justmiker.workers.dev` + KV (`SBGE_KV`) + Cron (1 мин) — приём пульса `/sbge-heartbeat`, тревоги в `ntfy.sh` при потере связи >2 мин и HTTPS-шлюз без VPN для Telegram Bot API.
-* **Двусторонний шлюз и Vision AI (`ntfy_inbox_listener.py` + `vision_inbox.py`):** Приём фото/файлов со смартфона Poco F7 через `ntfy` (`..._in`), Telegram (`@Xiaohzi_PC_bridge_bot`) и локальный Wi-Fi (`:8787`) с мультимодальным разбором.
-* **Домашний вычислительный узел (`C:\XiaoZhi-PC`):** `bridge_watchdog.py` (атомарный замок `msvcrt.locking`), `mcp_pipe.py`, `pc_agent.py` (39+ MCP-инструментов), `redline_guard.py` (защита от точки невозврата и DLP-фильтр), ИТ-СБГЭ (`failover_power_grid.py`), аналитика (`system_analytics.py`).
-* **Контейнеры Docker (WSL2):** `xiaozhi-homeassistant` (`:8123`), `xiaozhi-docker-sandbox`, сборочный образ `espressif/idf:release-v6.0` (ESP-IDF v6.0.3) и спящий задел под VPS (`CLOUD_DEPLOY.md`).
+---
 
-## 3. Дорожная карта на Этап v4.0+
-* **[v4.0 — Самообучение и Энергоэффективность]:** Модуль рефлексии ошибок `self_learning_engine.py`, датчик батареи ноутбука с авто-переводом в энергосбережение.
-* **[v4.0 — Прошивка ESP32-S3]:** Симуляция в QEMU (`esp32s3`), слово активации «Джонни» (ESP-SR), палитра LVGL Cyberpunk 2077 («Relic v2.0» + умный ШИМ подсветки `GPIO_NUM_13`), встроенная C++ подсистема `JohnnySubsystem`.
-* **[v4.0 — Живой голос]:** Офлайн-движок Silero TTS и клонирование голоса Ильи Бледного (FishSpeech / F5-TTS).
+## 2. ПК-узел: кто за что отвечает
 
-## Обновление архитектуры v4.1 (2026-11-25)
-- **Локальный голосовой контур (Silero TTS v4_ru):** развёрнут в Docker-контейнере xiaozhi-silero-tts (127.0.0.1:8010, голоса eugene/idar), интегрирован через MCP-инструмент speak_johnny_voice с резервом на Windows SAPI.
-- **Защита секретов (Windows DPAPI Vault):** модуль dpapi_vault.py шифрует переменные из .env в локальный сейф ault.dpapi (DataProtectionScope.CurrentUser) с загрузкой в память без записи открытых ключей.
-- **Постоянный локальный OTA-сервер (0.0.0.0:8090):** встроен в ridge_watchdog.py, раздаёт xiaozhi-esp32/build/xiaozhi.bin 24/7 с логированием в logs/ota_server.log.
-- **Прошивка ESP32-S3 (Relic HUD v4.1):** обновлена цветовая схема dark_theme в lcd_display.cc под стиль биочипа Cyberpunk 2077 (#0A0508, #FF2A3C, #FCEE09, #08232C), добавлена волновая анимация спектроанализатора и динамический заголовок статуса (RELIC // SYNC, RELIC // SCAN, JOHNNY // LIVE, RELIC // ALERT). Свободная SRAM: ~150.8 КБ.
+| Файл | Ответственность | Ключевые константы | При сбое |
+|---|---|---|---|
+| `bridge_watchdog.py` | Супервизор: держит мост, логгер и инбокс; OTA-сервер :8090; автоподъём Docker и Ollama; пульс в облако | цикл 15 с, heartbeat 4 с, stale 180 с, docker каждые 5 мин | Перезапускает трубу; если Docker не поднялся — пишет в `logs/bridge_watchdog.log` |
+| `mcp_pipe.py` | Труба WSS↔stdio: JSON-RPC облака в агент и обратно, health-пинг, реконнект | реконнект 5 с, ws.send 20 с, ping 30/15 с | Переподключение; heartbeat прекращается → облако шлёт тревогу |
+| `pc_agent.py` | 40 MCP-инструментов: ОС, Docker, HA, файлы, телефон, ИИ-каскад, аналитика, зрение | `BASE_DIR`, whitelist PowerShell, `_create_auto_backup` (хранит 5 архивов) | Инструмент возвращает текст ошибки; запись в `logs/johnny_audit.jsonl` |
+| `redline_guard.py` | Точка невозврата (12 критических путей, 7 деструктивных шаблонов) + DLP (5 шаблонов секретов) | TTL кода 90 с | Блокирует команду, выдаёт 4-значный код |
+| `dpapi_vault.py` | Шифрование секретов в `vault.dpapi` (DPAPI CurrentUser) | 17 ключей | `.env` главнее сейфа; сейф только дополняет пропущенное |
+| `failover_power_grid.py` | ИТ-СБГЭ: Ввод1 DeepSeek → АВР → Ввод2 GPT-4o-mini → буфер ИБП → ДГУ Ollama | таймауты 25/25/180 с, `keep_alive=24h` | Пишет `logs/sbge_failover_audit.jsonl` и `ups_task_buffer.json` |
+| `self_learning_engine.py` | Рефлексия: разбор аудита и диалогов → `workspace/lessons_learned.json` | 4 шаблона советов, лимит 30 правил | Пишет уроки; при дублях ID коллизии (дефект) |
+| `system_analytics.py` | Сводный дашборд по журналам | — | Отчёт в чат/на телефон |
+| `ntfy_inbox_listener.py` | Три канала приёма: Telegram long-poll, ntfy-стрим, HTTP :8787 | offset-цикл 40 с | Файлы падают в `workspace/inbox` |
+| `vision_inbox.py` | Мультимодальный разбор фото (gpt-4o-mini) и файлов (каскад) | — | Пишет `workspace/last_*_analysis.md` |
+| `esp32_serial_logger.py` | Непрерывный лог COM6 → `logs/esp32_live.log` | exclusive, пауза через `logs/pause_com6.flag`, обрезка 5 МБ | При занятом порте выходит (сторож поднимет) |
+| `cloud_sentinel.py` | Локальный аналог облачного сторожа на :8765 | таймаут 90 с | **Не развёрнут** |
+| `sync_johnny.ps1` | Единая синхронизация: pytest → рестарт сторожа → контроль синглтонов → слепок | измерено 30,7 с | При падении pytest синхронизация останавливается |
+| `simulate_esp32_qemu.ps1` | Виртуальный стенд: сборка в `build_qemu` + QEMU 12 с | берёт `sdkconfig`, PSRAM OCT→QUAD | `[OK / ВЫПОЛНЕНО]` или `[FAIL]` |
+| `ota_push_johnny.ps1` | Сборка `xiaozhi.bin` + проверка OTA-сервера | `ninja -C build all` (**без `-D SDKCONFIG`** — расходится с правилом 2) | Подсказывает голосовую фразу |
+| `restore_factory_fw.ps1` | Откат заводским дампом 16 МБ | пауза логгера 2 с, `write_flash 0x0` | **Стирает NVS вместе с Wi-Fi** |
 
-[Человек: голос]
-      |  звук
-      v
-+-----------------------------------------------+
-| ESP32-S3 N16R8 / COOLKIT_XZ_02                |
-| микрофон -> I2S -> Wi-Fi ; динамик <- I2S     |
-+---+---------------------------------------+---+
-    |                                       |
-    | (1) OTA: HTTP GET  http://PC:8090     | (2) WebSocket (RFC 6455) к облаку
-    v                                       v
-+-------------------------+        +---------------------------+
-| Локальный OTA-сервер    |        | XiaoZhi облако            |
-| (внутри сторожа) :8090  |        | ASR + LLM + TTS           |
-+-----------+-------------+        +-------------+-------------+
-            |                                    | MCP по WebSocket
-            v                                    v
-+===========================================================+
-| ЛОКАЛЬНЫЙ ПК  C:\XiaoZhi-PC                                |
-|                                                           |
-|  bridge_watchdog.py — СТОРОЖ                              |
-|   (автозапуск: задача XiaoZhi-MCP-Bridge, State=Ready)     |
-|    |-- Ollama Auto-Heal ......... :11434                  |
-|    |-- OTA-сервер ............... :8090                   |
-|    |-- Docker Desktop -> 3 контейнера                     |
-|    |     xiaozhi-silero-tts / xiaozhi-homeassistant :8123 /|
-|    |     xiaozhi-docker-sandbox                            |
-|    +-- mcp_pipe.py — ТРУБА (WS <-> stdio, health_loop)    |
-|          +-- pc_agent.py — MCP-АГЕНТ (944 стр.)           |
-|                |-- redline_guard.py ..... защита команд  |
-|                |-- dpapi_vault.py ....... хранилище      |
-|                |-- self_learning_engine .. память        |
-|                |-- system_analytics ..... аналитика      |
-|                |-- failover_power_grid .. СБГЭ           |
-|                +-- vision_inbox ......... зрение         |
-+------+----------------+----------------+-----------------+
-       v                v                v
- Home Assistant     ntfy (push)      Telegram Bot
- :8123              на телефон        на телефон
+---
+
+## 3. Прошивка: 16 наших файлов
+
+| Файл | Ответственность |
+|---|---|
+| `main/application.cc` | Главный цикл, состояния устройства, протокол, OTA-вход, уведомления, подсказка wake word |
+| `main/application.h` | Интерфейс + `ota_in_progress_` (**объявлен, но не выставляется** — дефект) |
+| `main/mcp_server.cc` | MCP-сервер платы: 2 протокола, пагинация 8000 Б, каталог тулов, OTA-инструменты |
+| `main/display/lcd_display.cc` | Relic HUD: рамка 232×78, портрет, 9 столбиков, субтитры, тема |
+| `main/display/johnny_portrait.h` | Битовая карта портрета 64×64 RGB565 (8192 байта), логики нет |
+| `main/audio/audio_service.cc` | Аудиотракт: вход/выход/Opus, drop-oldest во всех очередях, энергосбережение кодеков |
+| `main/audio/wake_words/custom_wake_word.cc` | MultiNet-активация, 6 фраз, **потолок порога 0.45** (дефект) |
+| `boards/.../xingzhi-cube-1.54tft-wifi.cc` | Плата: пины, дисплей, кнопки, адаптивная яркость, BootGuard |
+| `boards/.../johnny_hud.h` | 3 тула HUD + палитры режимов + BootGuard NVS |
+| `boards/.../johnny_ble_radar.h` | BLE-радар (по вызову, 1500 мс) |
+| `boards/.../power_manager.h`, `config.json`, `config.h` | Батарея (GPIO38, порог 20%), сборка платы |
+| `boards/common/power_save_timer.h` | `SetTimeout` (наш фикс) |
+| `main/CMakeLists.txt`, `sdkconfig.defaults.esp32s3`, `components/*` | Состав сборки и параметры |
+
+Источник истины по пинам — `boards/nologo/xingzhi-cube-1.54tft-wifi/config.h`.
+Источник истины по конфигурации сборки — `sdkconfig.docker` (сборка только через `docker compose --profile firmware run --rm xiaozhi-idf-builder idf.py -D SDKCONFIG=/project/sdkconfig.docker build`).
+
+---
+
+## 4. Сервисы, порты, адреса (замер 04.12.2026)
+
+| Порт | Сервис | Кто поднимает | Состояние |
+|---|---|---|---|
+| 8090 | OTA-сервер (`build/xiaozhi.bin`) | `bridge_watchdog.py` (поток) | работает |
+| 8010 | Silero TTS v4_ru (Docker) | Docker Desktop | работает, WAV 82 КБ за 2,5 с |
+| 8123 | Home Assistant (Docker, 2026.11.2) | Docker Desktop | работает, 108 сущностей, 25 недоступны |
+| 8787 | Wi-Fi upload / Vision inbox | `ntfy_inbox_listener.py` | работает |
+| 11434 | Ollama (`johnny-local`, `llama3.1:8b`) | `bridge_watchdog.py` при необходимости | работает |
+| 8765 | `cloud_sentinel.py` | — | не развёрнут |
+
+Внешние: Worker `https://blue-pond-f7d4.justmiker.workers.dev` (Telegram-прокси, `/sbge-heartbeat`, `/sbge-status`, cron `*​/1 * * * *`), `ntfy.sh`, `api.xiaozhi.me` (WSS), `api.proxyapi.ru` (каскад), Tailscale (узел `laptop-lr33e6js`).
+
+Проверено: прямой `api.telegram.org` недоступен, весь Telegram идёт через Worker.
+
+---
+
+## 5. Потоки и их точки отказа
+
+1. **Голосовой запрос.** Микрофон → AFE/MultiNet (активация) → WSS в `api.xiaozhi.me` → LLM → MCP-вызов по трубе → `pc_agent` → ответ → TTS облака → динамик.
+   Точки отказа: активация не сработала; труба отвалилась (лечится реконнектом 5 с); инструмент заблокирован whitelist; инструмент дольше серверного таймаута.
+2. **OTA.** Голос «обнови прошивку» → `self.upgrade_firmware_local` (URL хардкод) → `Application::UpgradeFirmware` (принудительный idle 500 мс) → `Ota::Upgrade` (GET :8090, блоки 4 КБ) → `set_boot_partition` → перезагрузка.
+   Точки отказа: `speaking → upgrading` запрещён таблицей переходов (обойдено force-idle); хеш не сверяется; `ota_in_progress_` не выставлен.
+3. **Тревога при потере дома.** Сторож POST `/sbge-heartbeat` (секрет из `.env`) → KV `last_ping` → cron каждую минуту → при возрасте > 2 мин `status=OFFLINE` + ntfy. При возврате — пуш «ВВОД ВОССТАНОВЛЕН». Проверено живьём 04.12.
+4. **Фото с телефона.** Poco → Telegram/ntfy/HTTP :8787 → `workspace/inbox` → голосом «сделай анализ фото» → `analyze_latest_inbox_item` → gpt-4o-mini → ответ.
+5. **Пуш на телефон.** `phone_send_ntfy` (основной канал Telegram через Worker, резерв ntfy), DLP-фильтр на исходящий текст.
+6. **ИТ-СБГЭ.** DeepSeek → АВР → GPT-4o-mini → буфер ИБП → ДГУ Ollama; журнал `sbge_failover_audit.jsonl`.
+
+---
+
+## 6. Инварианты (то, что нельзя нарушать)
+
+1. Прошивка собирается только с `-D SDKCONFIG=/project/sdkconfig.docker`.
+2. Перед OTA — QEMU; допуск: нет паник и свободная SRAM > 100 КБ.
+3. Правка подтверждается только `git diff -w`.
+4. Секреты не покидают ПК: `.env`, `vault.dpapi`, `ha-config`, `firmware-backup`, `vpn-config`.
+5. Один фоновый процесс одного типа (пять логических синглтонов).
+6. Автобэкапы: ≤ 5 архивов, без клона прошивки, менеджеров компонентов и сборок.
+7. `.env` главнее сейфа (иначе смена секрета молча не доедет до процессов).
+8. URL, IP и латиницу голосом не произносить.
+9. Не трогать пины 38, 21, 19/20, 26..37.
+10. Отчёты ИИ — черновик-гипотеза, а не доказательство.
+11. Не вызывать `nimble_port_deinit()` (нет `ble_sm_deinit` в IDF 6.0.3).
+12. Сборка и прошивка — только при закрытом MemTest86 (нестабильность памяти хоста).
+
+---
+
+## 7. Карта журналов: где искать причину
+
+| Журнал | Кто пишет | Что искать |
+|---|---|---|
+| `logs/esp32_live.log` | `esp32_serial_logger.py` | SRAM, АКБ, `State: X -> Y`, `Abort speaking`, `Custom wake word detected ... prob=`, `Ota:` |
+| `logs/esp32_serial_logger.log` | тот же | `SerialException при открытии` (плата отсутствует), `ClearCommError` (сброс/USB) |
+| `logs/bridge_watchdog.log` | сторож | запуск контейнеров, рестарт трубы, `Пульс не принят облаком: NNN` |
+| `logs/mcp_pipe.log` / `pc_agent.err.log` | труба / агент | подключения, ошибки дочернего процесса |
+| `logs/johnny_audit.jsonl` | агент | кто какой инструмент вызвал и что тот вернул |
+| `logs/ai_decisions_audit.jsonl` | агент | ИИ-решения: модель, время, токены (66 записей, 39,5 с в среднем) |
+| `logs/sbge_failover_audit.jsonl` | СБГЭ | `NORMAL_RUN` / `AVR_FAILOVER_OK` / `DGU_ACTIVE_OK` |
+| `logs/watchdog_guard.log`, `watchdog.lock` | сторож | кто владеет локом |
+| `logs/gibberish_report.txt` | `tools/diag_gibberish.py` | порча кириллицы |
+| `logs/ota_server.log` | OTA-сервер | кто и когда скачивал `xiaozhi.bin` |
+
+## 8. Источники истины
+
+| Вопрос | Отвечает |
+|---|---|
+| Пины | `boards/nologo/xingzhi-cube-1.54tft-wifi/config.h` |
+| Конфигурация сборки | `sdkconfig.docker` |
+| Разметка флеша | `partitions/v2/16m.csv` (полностью заполняет 16 МБ) |
+| Состав тулов ПК | `pc_agent.py` (40 декораторов `@mcp.tool()`) |
+| Состав тулов платы | `mcp_server.cc` + `johnny_hud.h` (зарегистрировано 15) |
+| Состояние облака | `GET /sbge-status` с токеном |
+| Актуальные факты проекта | `docs/FACT_BASE_2026-12-04.md` |
+| Правила работы | `DEV_RULES.md` |

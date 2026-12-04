@@ -12,7 +12,8 @@
 ## Быстрый старт
 
 ```powershell
-.\sync_johnny.ps1                     # pytest + рестарт контура + слепок (измерено 30,7 с)
+.\tools\preflight_johnny.ps1           # предполётная проверка перед выходом (≈20 с, код 0 = готов)
+.\sync_johnny.ps1                      # pytest + рестарт контура + слепок (измерено 30–33 с)
 C:\XiaoZhi-PC\venv\Scripts\python.exe -m pytest -q    # тесты (12/12, 2,4 с)
 docker ps                             # 3 контейнера
 Get-Content C:\XiaoZhi-PC\logs\esp32_live.log -Tail 30
@@ -49,7 +50,8 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 | [`HARDWARE_PASSPORT.md`](HARDWARE_PASSPORT.md) | Железо и распиновка |
 | [`ROADMAP.md`](ROADMAP.md) | Этапы и критерии приёмки |
 | [`CHANGELOG.md`](CHANGELOG.md) | Летопись изменений с доказательствами |
-| [`docs/AI_NOTES.md`](docs/AI_NOTES.md) | Живой контекст и открытые вопросы |
+| [`docs/AI_NOTES.md`](docs/AI_NOTES.md) | Заметка для новой сессии ИИ |
+| [`tools/preflight_johnny.ps1`](tools/preflight_johnny.ps1) | Предполётная проверка перед выходом из дома (ключ `-Fix` поднимает контур) |
 
 ## Инварианты
 

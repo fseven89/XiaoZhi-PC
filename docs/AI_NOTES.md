@@ -8,6 +8,15 @@
 
 ## 2. Проверить состояние за минуту
 
+**Перед выходом из дома — предполётная проверка:**
+
+```powershell
+.\tools\preflight_johnny.ps1            # ≈20 с; код выхода 0 = готов, 1 = есть блокеры
+.\tools\preflight_johnny.ps1 -Fix       # если контур лежит — поднимет через sync_johnny.ps1
+```
+
+Проверяет: 5 синглтонов · пять портов · heartbeat моста · подключение к облаку · `/sbge-status` · 3 контейнера · COM6 и свежесть телеметрии · паники за сутки · питание ПК · диск · бэкапы · чистоту git · состояние автозапуска.
+
 ```powershell
 .\sync_johnny.ps1                                                   # pytest + рестарт + слепок (≈33 с)
 Get-CimInstance Win32_Process -Filter "Name='python.exe' or Name='pythonw.exe'" | Group-Object { ($_.CommandLine -split '\\')[-1] } | Select Count,Name

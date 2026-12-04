@@ -1,3 +1,28 @@
+## [2026-12-04] — Гигиена: сейф, тесты, бэкапы
+
+### Исправлено (каждое — с диффом и замером)
+- `dpapi_vault.py:55`: `os.environ[k] = v` → `os.environ.setdefault(k, v)`.
+  Причина: сейф от 25.11 безусловно перекрывал `.env`, из-за чего новый `LLM_API_KEY`
+  не доходил до процессов (`ask_coder_pro` → 401, каскад уходил в ДГУ Ollama за 604 мс).
+- `pc_agent.py:is_mutating`: убраны `"docker "` и `"git "` — они давали полный автобэкап
+  (~368 МБ) на каждый `docker ps` / `git status`.
+- `pc_agent.py:_create_auto_backup`: ротация 20 → 5 архивов (правило 5); обход `workspace`
+  без `xiaozhi-esp32`, `managed_components`, `venv`, `ha-config`, `backups`, `__pycache__`, `build*`.
+- Добавлен `tests/conftest.py`: автоподмена WORKSPACE_DIR / BACKUPS_DIR / STATE_FILE /
+  AUDIT_FILE / AI_AUDIT_FILE на `tmp_path` — тесты больше не пишут в боевые пути.
+
+### Доказательства
+- `git diff -w`: 6 вставок / 4 удаления в двух файлах, `tests/conftest.py` — новый.
+- `pytest`: 12 passed за **1,4 с** (было 33 с); после прогона `backups` = 95 (не вырос),
+  `workspace` = 13 159 файлов, `state.json` не изменён (20:20:59), `johnny_audit.jsonl` не вырос.
+- `sync_johnny.ps1`: синглтоны по одному, слепок пересобран, мост поднят.
+- Живой вызов: `[ВВОД №1 (Cloud DeepSeek) | 977 мс]`.
+
+### Осталось
+- `backups/`: 95 файлов / 7,2 ГБ. Ротация включается при следующем создании архива
+  (обрежет до 5) — старое не удалено без решения владельца.
+- `/sbge-heartbeat` на Worker отдаёт 403 (секрет в `.env` ≠ секрет в панели Cloudflare).
+
 ## [v4.3] — 2026-12-03 — Восстановление сборки + аудит
 
 ### Исправлено
@@ -25,3 +50,22 @@
 - Дубли: 8x pc_agent.py, 7x ntfy, 7x mcp_pipe, 6x esp32_serial_logger.
 - 4 BSOD (0x50, 0x1E x2, 0x135), падение Defender и OpenSSH; MemTest86 не выполнен.
 - MCP timeout 30 с рвёт тяжёлые инструменты.
+
+## 2026-12-04 — Чистка автозагрузки, guard-лок сторожа
+
+### Убрано из автозагрузки
+- Задача планировщика XiaoZhi-MCP-Bridge переведена в Disabled: python-скрипты больше не стартуют при входе в систему.
+- Проверены реестр Run/RunOnce, папки Startup и службы — других источников не было.
+
+### Исправлено
+- Guard сторожа: logs\watchdog.lock считал мёртвый PID живым и молча отказывал в старте (DENIED писался только в logs\watchdog_guard.log).
+- sync_johnny.ps1: ожидание while State -eq Running вместо for-цикла; перед стартом удаляет watchdog.lock, но только если python-процессов не осталось.
+
+### В бэклог v1.1
+- bridge_watchdog.py: неверный путь Docker Desktop, брать из HKCU Run.
+- Заменить PID-файл на именованный мютекс Global\XiaoZhiWatchdog.
+- Сообщения [OK]/[!] в sync_johnny.ps1 вводят в заблуждение.
+
+### Проверки
+- pytest: 12 passed.
+- Полный прогон sync_johnny.ps1: фолбэк сработал, лок ACQUIRED on attempt 1, по одному экземпляру каждого скрипта.

@@ -28,13 +28,11 @@ Get-CimInstance Win32_Process | Where-Object {
     Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
 }
 Start-Sleep -Seconds 1
+if (-not (Get-Process pythonw, python -ErrorAction SilentlyContinue)) { Remove-Item C:\XiaoZhi-PC\logs\watchdog.lock -ErrorAction SilentlyContinue }
 $taskName = 'XiaoZhi-MCP-Bridge'
 $startedViaTask = $false
 try {
-    for ($i = 0; $i -lt 30; $i++) {
-        if ((Get-ScheduledTask -TaskName $taskName -ErrorAction Stop).State -eq 'Ready') { break }
-        Start-Sleep -Seconds 1
-    }
+    while ((Get-ScheduledTask -TaskName 'XiaoZhi-MCP-Bridge' -ErrorAction SilentlyContinue).State -eq 'Running') { Start-Sleep -Seconds 1 }
     Start-ScheduledTask -TaskName $taskName -ErrorAction Stop
     $startedViaTask = $true
 } catch {
@@ -42,9 +40,9 @@ try {
 }
 if (-not $startedViaTask) {
     Start-Process -FilePath $pythonw -ArgumentList "$root\bridge_watchdog.py" -WorkingDirectory $root
-    Write-Host "[!] Планировщик недоступен - сторож запущен напрямую, проверь дубли." -ForegroundColor Yellow
+     Write-Host "[!] Задача планировщика отключена - сторож запущен напрямую." -ForegroundColor Yellow
 }
-Write-Host "[OK] Сторож перезапущен (единый владелец: задача $taskName), OTA :8090." -ForegroundColor Green
+Write-Host "[OK] Сторож перезапущен (OTA :8090)." -ForegroundColor Green
 
 Write-Host "`n[2b/5] Контроль синглтонов: логические процессы (правило 7)..." -ForegroundColor Yellow
 Start-Sleep -Seconds 25

@@ -68,7 +68,7 @@ def analyze_logs_and_learn(
     user_phrases = []
     abort_count = 0
     if esp_log_path.exists():
-        for line in esp_log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-400:]:
+        for line in esp_log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-8000:]:
             if "Application: >>" in line:
                 phrase = line.split("Application: >>", 1)[1].strip()
                 if phrase and phrase.lower() != "джонни":
@@ -95,7 +95,7 @@ def analyze_logs_and_learn(
                 advice = "Запросить подтверждение пользователя по 4-значному коду перед опасным действием."
 
             data["rules"].append({
-                "id": f"auto_{len(data['rules']) + 1}",
+                "id": f"auto_{max([int(x['id'].split('_')[1]) for x in data['rules'] if x['id'].startswith('auto_') and x['id'].split('_')[1].isdigit()] + [0]) + 1}",
                 "trigger": sig,
                 "lesson": advice,
                 "hits": count

@@ -175,12 +175,14 @@ def _create_auto_backup(reason: str = "auto") -> str:
             fpath = os.path.join(BASE_DIR, fname)
             if os.path.exists(fpath):
                 zf.write(fpath, arcname=fname)
-        for root, _, files in os.walk(WORKSPACE_DIR):
+        skip_dirs = {"xiaozhi-esp32", "managed_components", "venv", "ha-config", "backups", "__pycache__"}
+        for root, dirs, files in os.walk(WORKSPACE_DIR):
+            dirs[:] = [d for d in dirs if d not in skip_dirs and not d.startswith("build")]
             for file in files:
                 full_p = os.path.join(root, file)
                 zf.write(full_p, arcname=os.path.relpath(full_p, BASE_DIR))
     all_bkp = sorted(glob.glob(os.path.join(BACKUPS_DIR, "backup_*.zip")))
-    for old_bkp in all_bkp[:-20]:
+    for old_bkp in all_bkp[:-5]:
         try:
             os.remove(old_bkp)
         except Exception:
@@ -294,7 +296,7 @@ def run_safe_powershell(command: str) -> str:
     if not is_safe:
         _log_event("run_safe_powershell_BLOCKED", {"command": command}, reason)
         return reason
-    is_mutating = any(w in command.lower() for w in ["set-content", "out-file", "remove-item", "move-item", "copy-item", "new-item", "del ", "rm ", "docker ", "git ", ">"])
+    is_mutating = any(w in command.lower() for w in ["set-content", "out-file", "remove-item", "move-item", "copy-item", "new-item", "del ", "rm ", ">"])
     bkp_name = _create_auto_backup("pre_ps") if is_mutating else "skipped_readonly"
     try:
         utf8_cmd = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + command

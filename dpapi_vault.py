@@ -52,7 +52,7 @@ def load_dpapi_into_environ() -> int:
     secrets = json.loads(raw_json)
     for k, v in secrets.items():
         if v:
-            os.environ[k] = v
+            os.environ.setdefault(k, v)
     return len(secrets)
 
 if __name__ == "__main__":

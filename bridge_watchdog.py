@@ -255,6 +255,32 @@ def heartbeat_is_stale(pipe_proc, pipe_started_at):
     return (time.time() - ts) > HEARTBEAT_STALE
 
 
+def _find_docker_desktop():
+    """Путь к Docker Desktop: сначала HKCU\\...\\Run, затем типовые места установки."""
+    candidates = []
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Run") as key:
+            value, _ = winreg.QueryValueEx(key, "Docker Desktop")
+        value = str(value).strip()
+        if value.startswith('"'):
+            candidates.append(value[1:value.find('"', 1)])
+        elif value:
+            candidates.append(value.split(" --")[0].strip())
+    except Exception:
+        pass
+    local = os.getenv("LOCALAPPDATA", "")
+    if local:
+        candidates.append(os.path.join(local, "Programs", "DockerDesktop", "Docker Desktop.exe"))
+    candidates.append(os.path.join(os.getenv("ProgramFiles", r"C:\Program Files"),
+                                   "Docker", "Docker", "Docker Desktop.exe"))
+    for path in candidates:
+        if path and os.path.exists(path):
+            return path
+    return None
+
+
 def ensure_docker_containers():
     """Docker Desktop при необходимости + все контейнеры проекта."""
     try:
@@ -264,10 +290,9 @@ def ensure_docker_containers():
         return
     if probe.returncode != 0:
         _log("Docker не отвечает - запускаю Docker Desktop")
-        desktop = os.path.join(os.getenv("ProgramFiles", r"C:\Program Files"),
-                               "Docker", "Docker", "Docker Desktop.exe")
-        if not os.path.exists(desktop):
-            _log("Docker Desktop не найден:", desktop)
+        desktop = _find_docker_desktop()
+        if not desktop:
+            _log("Docker Desktop не найден: ни HKCU Run, ни стандартные пути")
             return
         try:
             subprocess.Popen([desktop], creationflags=0x08000000)

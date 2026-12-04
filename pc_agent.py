@@ -126,7 +126,8 @@ def _save_state(state: dict):
 def _redact_secrets(text: str) -> str:
     """Вырезает любые реальные значения секретов из .env перед выводом или записью в лог."""
     out = str(text)
-    for var in ("LLM_API_KEY", "HA_TOKEN", "MCP_ENDPOINT", "PHONE_NTFY_TOPIC", "TELEGRAM_BOT_TOKEN"):
+    for var in ("LLM_API_KEY", "DEEPSEEK_API_KEY", "HA_TOKEN", "XIAOZHI_MCP_ENDPOINT",
+                "PHONE_NTFY_TOPIC", "TELEGRAM_BOT_TOKEN"):
         val = os.getenv(var, "").strip()
         if val and len(val) > 6:
             out = out.replace(val, "[СКРЫТО]")
@@ -347,9 +348,31 @@ def open_in_vscode(target_path: str = WORKSPACE_DIR) -> str:
 @mcp.tool()
 def git_sync_project(commit_message: str = "Voice auto-sync via Johnny") -> str:
     """Безопасно фиксирует и отправляет разрешенные файлы проекта на GitHub."""
-    safe_msg = re.sub(r"[\"'\`;$|&]", "", commit_message).strip() or "Voice auto-sync"
-    cmd = f'git -C "{BASE_DIR}" add .gitignore .env.example README.md ROADMAP.md Dockerfile docker-compose.yml mcp_pipe.py pc_agent.py; git -C "{BASE_DIR}" commit -m "{safe_msg}"; git -C "{BASE_DIR}" push -u origin main'
-    return run_safe_powershell(cmd)
+    safe_msg = re.sub(r"[^\w \-.:]", "", commit_message).strip() or "Voice auto-sync"
+    allowed = [".gitignore", ".env.example", "README.md", "docs/AI_NOTES.md",
+               "Dockerfile", "docker-compose.yml", "mcp_pipe.py", "pc_agent.py",
+               "bridge_watchdog.py", "sync_johnny.ps1", "redline_guard.py"]
+    targets = [f for f in allowed if os.path.exists(os.path.join(BASE_DIR, f))]
+    if not targets:
+        return "Нечего добавлять: ни один разрешённый файл не найден."
+    _secrets = (".env", "vault.dpapi", "ha-config", "firmware-backup", "vpn-config")
+    out = []
+    try:
+        def _git(*args):
+            r = subprocess.run(["git", "-C", BASE_DIR, *args], capture_output=True, text=True,
+                               encoding="utf-8", errors="replace", timeout=90)
+            tail = ((r.stdout or "") + (r.stderr or "")).strip()
+            out.append("$ git " + " ".join(args) + chr(10) + tail[-400:])
+            return r.returncode
+        _git("add", *targets)
+        _git("commit", "-m", safe_msg)
+        code = _git("push", "-u", "origin", "main")
+        res = "Git: файлов %d, push %s%s%s" % (len(targets), "OK" if code == 0 else "не прошёл",
+                                               chr(10), chr(10).join(out))
+    except Exception as e:
+        res = f"Сбой git-синхронизации: {e}"
+    _log_event("git_sync_project", {"files": len(targets), "no_secrets": list(_secrets)}, res[:400])
+    return res
 
 @mcp.tool()
 def search_workspace_docs(query: str) -> str:
@@ -457,6 +480,23 @@ def manage_notes(action: str, text: str = "") -> str:
     _log_event("manage_notes", {"action": action}, res)
     return res
 
+def _open_serial_no_reset(port: str, baud: int = 115200):
+    """Открывает порт, не дёргая DTR/RTS: иначе ESP32-S3 перезагружается при захвате."""
+    ser = serial.Serial()
+    ser.port = port
+    ser.baudrate = baud
+    ser.timeout = 1
+    ser.dsrdtr = True   # DTR не выставляем
+    ser.rtscts = True   # RTS не дёргаем
+    ser.open()
+    try:
+        ser.dtr = False
+        ser.rts = False
+    except Exception:
+        pass
+    return ser
+
+
 @mcp.tool()
 def capture_esp32_logs(seconds: int = 10) -> str:
     """Считывает системные логи с колонки ESP32-S3 (COM6)."""
@@ -466,8 +506,15 @@ def capture_esp32_logs(seconds: int = 10) -> str:
         return "COM-порт ESP32-S3 не найден."
     log_path = os.path.join(LOGS_DIR, "esp32_serial.log")
     collected = []
+    pause_flag = os.path.join(LOGS_DIR, "pause_com6.flag")
+    import time as _t
     try:
-        with serial.Serial(esp_port, 115200, timeout=1) as ser:
+        # COM6 держит esp32_serial_logger.py эксклюзивно: просим его освободить порт.
+        os.makedirs(LOGS_DIR, exist_ok=True)
+        with open(pause_flag, "w", encoding="utf-8") as pf:
+            pf.write("pause")
+        _t.sleep(3)  # логгер проверяет флаг каждые 2 секунды
+        with _open_serial_no_reset(esp_port) as ser:
             end_t = datetime.datetime.now() + datetime.timedelta(seconds=min(seconds, 30))
             while datetime.datetime.now() < end_t:
                 line = ser.readline().decode("utf-8", errors="replace").strip()
@@ -478,6 +525,12 @@ def capture_esp32_logs(seconds: int = 10) -> str:
         res = f"Снято {len(collected)} строк с {esp_port}."
     except Exception as e:
         res = f"Ошибка чтения {esp_port}: {str(e)}"
+    finally:
+        try:
+            if os.path.exists(pause_flag):
+                os.remove(pause_flag)
+        except Exception:
+            pass
     _log_event("capture_esp32_logs", {"port": esp_port}, res)
     return res
 

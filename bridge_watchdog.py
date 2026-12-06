@@ -145,7 +145,7 @@ def send_cloud_heartbeat():
             _log("Пульс: CLOUD_HEARTBEAT_SECRET не задан")
             return
         resp = requests.post(f"{vps_url}/sbge-heartbeat",
-                             headers={"X-SBGE-Token": secret}, timeout=4)
+                             headers={"X-SBGE-Token": secret}, timeout=10)
         if resp.status_code != 200:
             _log("Пульс не принят облаком:", resp.status_code, resp.text[:80])
     except Exception as e:

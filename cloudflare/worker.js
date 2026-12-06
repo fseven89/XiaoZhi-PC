@@ -20,7 +20,8 @@
  */
 
 const NTFY_TOPIC = "johnny_pc_felq98sbdnmp";
-const TIMEOUT_MS = 120000; // 2 минуты без пульса = тревога
+const TIMEOUT_MS = 300000; // 5 минут без пульса = тревога (терпим к сбоям Worker'а)
+const RECOVERY_MIN_ONLINE_MS = 300000; // «ВОССТАНОВЛЕН» слать только если ONLINE держался >= 5 мин
 
 async function sendNtfy(title, msg, priority = "high", tags = "rotating_light") {
   const url =
@@ -78,18 +79,29 @@ export default {
       }
 
       const prevStatus = await kvGet(env, "status");
+      const prevOnlineSince = await kvGet(env, "online_since");
       const now = Date.now();
       const kvOk = await kvPut(env, "last_ping", now.toString());
+
+      // Гистерезис: «ВОССТАНОВЛЕН» только если предыдущий ONLINE длился >= RECOVERY_MIN_ONLINE_MS
+      if (prevStatus === "OFFLINE") {
+        const onlineMs = prevOnlineSince ? now - parseInt(prevOnlineSince, 10) : 0;
+        if (onlineMs >= RECOVERY_MIN_ONLINE_MS) {
+          await sendNtfy(
+            "XiaoZhi СБГЭ: ВВОД ВОССТАНОВЛЕН",
+            `Домашний узел XiaoZhi-PC снова в сети (ONLINE держался ${Math.round(onlineMs / 60000)} мин).`,
+            "default",
+            "white_check_mark"
+          );
+        }
+      }
+
+      // Фиксируем время начала ONLINE-сессии (для гистерезиса)
+      if (prevStatus !== "ONLINE") {
+        await kvPut(env, "online_since", now.toString());
+      }
       await kvPut(env, "status", "ONLINE");
 
-      if (prevStatus === "OFFLINE") {
-        await sendNtfy(
-          "XiaoZhi СБГЭ: ВВОД ВОССТАНОВЛЕН",
-          "Домашний узел XiaoZhi-PC снова в сети и подаёт пульс.",
-          "default",
-          "white_check_mark"
-        );
-      }
       return new Response(kvOk ? "HEARTBEAT_OK" : "HEARTBEAT_OK_KV_FAILED", { status: 200 });
     }
 

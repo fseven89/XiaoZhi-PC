@@ -42,10 +42,34 @@ def _save_ups_buffer(task_id: str, prompt: str, status: str):
     with open(UPS_BUFFER_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-def execute_with_avr(prompt: str, sys_prompt: str = "Ты — точный технический ассистент проекта XiaoZhi-PC.") -> dict:
-    """Каскадное выполнение задачи по схеме СБГЭ: ИБП (буфер) -> Ввод 1 -> АВР -> Ввод 2 -> ДГУ (Ollama)."""
+def execute_with_avr(prompt: str, sys_prompt: str = "Ты — точный технический ассистент проекта XiaoZhi-PC.", prefer_local: bool = True) -> dict:
+    """Каскад СБГЭ: [локальный генератор первым] -> Ввод 1 -> АВР -> Ввод 2 -> ДГУ.
+    prefer_local=True (по умолчанию) экономит облачные токены: рутина идёт в локальную Ollama."""
     task_id = f"task_{int(time.time() * 1000)}"
     _save_ups_buffer(task_id, prompt, "UPS_BUFFERED")
+
+    # --- ЛОКАЛЬНЫЙ ГЕНЕРАТОР ПЕРВЫМ (экономия облачных токенов) ---
+    if prefer_local:
+        t_loc = time.time()
+        try:
+            r0 = requests.post(
+                "http://" + "127.0.0" + ".1:11434/api/chat",
+                json={
+                    "model": "johnny-local",
+                    "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": prompt}],
+                    "stream": False,
+                    "keep_alive": "24h"
+                },
+                timeout=180
+            )
+            if r0.ok:
+                ans0 = r0.json().get("message", {}).get("content", "").strip()
+                ms0 = int((time.time() - t_loc) * 1000)
+                _save_ups_buffer(task_id, prompt, "DONE_LOCAL_FIRST")
+                _log_sbge("LOCAL_FIRST_OK", "GENERATOR_OLLAMA_LOCAL", "Выполнено локально (облако не задействовано)", ms0)
+                return {"line": "ЛОКАЛЬНО / Ollama johnny-local (экономия)", "ms": ms0, "answer": ans0}
+        except Exception as e0:
+            _log_sbge("LOCAL_FIRST_FAIL", "FALLBACK_CLOUD", f"Локальный генератор недоступен: {str(e0)[:100]}", int((time.time() - t_loc) * 1000))
 
     api_key = os.getenv("LLM_API_KEY", "").strip()
     cloud_url = "https://" + "api.proxyapi" + ".ru/v1/chat/completions"

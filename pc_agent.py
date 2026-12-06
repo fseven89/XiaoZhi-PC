@@ -690,12 +690,64 @@ def pc_power_control(action: str, minutes: int = 30) -> str:
     return "Доступные действия: lock, sleep_timer, cancel_timer."
 
 
+_LLM_CACHE_FILE = os.path.join(WORKSPACE_DIR, "llm_cache.json")
+_LLM_CACHE_TTL = 86400  # 24 часа
+
+
+def _llm_cache_key(sys_prompt: str, user_prompt: str, temp: float) -> str:
+    import hashlib
+    h = hashlib.sha256()
+    h.update((sys_prompt or "").encode("utf-8"))
+    h.update(b"\x00")
+    h.update((user_prompt or "").encode("utf-8"))
+    h.update(b"\x00")
+    h.update(str(temp).encode("utf-8"))
+    return h.hexdigest()[:32]
+
+
+def _llm_cache_get(key: str):
+    import json, time
+    try:
+        with open(_LLM_CACHE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        rec = data.get(key)
+        if rec and (time.time() - rec.get("ts", 0)) < _LLM_CACHE_TTL:
+            return rec.get("answer")
+    except Exception:
+        pass
+    return None
+
+
+def _llm_cache_put(key: str, answer: str) -> None:
+    import json, time
+    try:
+        data = {}
+        if os.path.exists(_LLM_CACHE_FILE):
+            with open(_LLM_CACHE_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        data[key] = {"ts": time.time(), "answer": answer}
+        if len(data) > 200:
+            for k in sorted(data, key=lambda x: data[x].get("ts", 0))[:-200]:
+                del data[k]
+        with open(_LLM_CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+
 def _call_gemini_proxy(sys_prompt: str, user_prompt: str, temp: float = 0.3) -> str:
+    """Облачный вызов ProxyAPI (DeepSeek -> gpt-4o-mini) с дедуп-кэшем по хэшу промпта и логированием usage."""
+    cache_key = _llm_cache_key(sys_prompt, user_prompt, temp)
+    cached = _llm_cache_get(cache_key)
+    if cached is not None:
+        _log_event("proxyapi_cache_hit", {"key": cache_key}, "дедуп-кэш: облако не задействовано")
+        return cached
     api_key = os.getenv("LLM_API_KEY", "").strip()
     if not api_key:
         return "Ошибка: LLM_API_KEY не задан в .env."
     url = "https://" + "api.proxyapi" + ".ru/v1/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    last_err = "нет попыток"
     for model_name in ["deepseek/deepseek-chat", "openai/gpt-4o-mini"]:
         payload = {
             "model": model_name,
@@ -707,8 +759,14 @@ def _call_gemini_proxy(sys_prompt: str, user_prompt: str, temp: float = 0.3) -> 
         }
         resp = requests.post(url, headers=headers, json=payload, timeout=60)
         if resp.ok:
-            return resp.json()["choices"][0]["message"]["content"].strip()
-    raise RuntimeError(f"ProxyAPI ({resp.status_code}): {resp.text[:200]}")
+            body = resp.json()
+            answer = body["choices"][0]["message"]["content"].strip()
+            _log_event("proxyapi_call", {"model": model_name, "usage": body.get("usage", {})},
+                       f"prompt {len(user_prompt)} символов")
+            _llm_cache_put(cache_key, answer)
+            return answer
+        last_err = f"{model_name}: {resp.status_code} {resp.text[:150]}"
+    raise RuntimeError(f"ProxyAPI: {last_err}")
 
 # === ЧАСТЬ 2: ЖИВОЙ ВЕБ-ПОИСК И СУБ-АГЕНТ ПРОГРАММИСТ (GEMINI 2.5 PRO) ===
 
@@ -764,7 +822,7 @@ def _gather_live_project_context() -> str:
 
 
 @mcp.tool()
-def delegate_deep_task(goal: str, output_filename: str = "report.md", send_to_phone: bool = True) -> str:
+def delegate_deep_task(goal: str, output_filename: str = "report.md", send_to_phone: bool = True, use_cloud: bool = True) -> str:
     """Передает сложную аналитическую или творческую задачу модели Gemini 2.5 Pro с автоматическим сбором контекста проекта."""
     nl = chr(10)
     context_parts = []
@@ -787,7 +845,11 @@ def delegate_deep_task(goal: str, output_filename: str = "report.md", send_to_ph
     full_context = (nl + nl).join(context_parts)
     sys_prompt = "Ты — строгий технический аналитик проекта XiaoZhi-PC (Автор: Курчицикий М.С / fseven89). СТРОГИЙ ЗАПРЕТ НА ВЫДУМКИ: опирайся ТОЛЬКО на факты, которые буквально присутствуют в разделе ДАННЫЕ ПРОЕКТА. Категорически запрещено выдумывать события Windows, коды ошибок, имена функций или предлагать откатывать код без прямых доказательств. Если данных недостаточно, прямо напиши: НЕДОСТАТОЧНО ДАННЫХ. На основе реальных данных из Git, логов и архитектуры выполни задачу максимально подробно и увлекательно на русском языке."
     try:
-        report_text = _call_gemini_proxy(sys_prompt, f"ЗАДАЧА: {goal}" + nl + nl + "ДАННЫЕ ПРОЕКТА:" + nl + full_context, 0.1)
+        full_prompt = f"ЗАДАЧА: {goal}" + nl + nl + "ДАННЫЕ ПРОЕКТА:" + nl + full_context
+        if use_cloud:
+            report_text = _call_gemini_proxy(sys_prompt, full_prompt, 0.1)
+        else:
+            report_text = ask_local_ollama(sys_prompt + nl + nl + full_prompt, "johnny-local")
         safe_name = os.path.basename(output_filename) or "report.md"
         save_res = write_workspace_file(safe_name, report_text)
         phone_res = " " + phone_send_document(safe_name, report_text, f"Отчет от Джонни: {safe_name}") if send_to_phone else ""
@@ -871,21 +933,25 @@ def ask_local_ollama(prompt: str, model: str = "johnny-local") -> str:
     return res
 
 @mcp.tool()
-def compare_ai_brains(task_prompt: str, send_to_phone: bool = False) -> str:
-    """Прогоняет одну задачу через локальную Ollama (johnny-local) и облачный ProxyAPI (DeepSeek), сравнивает скорость и решения, сохраняя отчёт в workspace/ai_comparison.md."""
+def compare_ai_brains(task_prompt: str, send_to_phone: bool = False, use_cloud: bool = False) -> str:
+    """Прогоняет задачу через локальную Ollama (johnny-local). Облачный ProxyAPI (DeepSeek) подключается только при use_cloud=True (экономия токенов по умолчанию)."""
     import time
     nl = chr(10)
     t_loc = time.time()
     loc_ans = ask_local_ollama(task_prompt, "johnny-local")
     dt_loc = round(time.time() - t_loc, 2)
 
-    t_cld = time.time()
-    try:
-        cld_ans = _call_gemini_proxy("Ты — технический эксперт. Ответь структурированно на русском языке.", task_prompt, 0.3)
-    except Exception as e:
-        cld_ans = f"Ошибка облака: {e}"
-    dt_cld = round(time.time() - t_cld, 2)
-    _log_ai_decision("proxyapi_cloud", "deepseek-chat", task_prompt, cld_ans, dt_cld, 0)
+    if use_cloud:
+        t_cld = time.time()
+        try:
+            cld_ans = _call_gemini_proxy("Ты — технический эксперт. Ответь структурированно на русском языке.", task_prompt, 0.3)
+        except Exception as e:
+            cld_ans = f"Ошибка облака: {e}"
+        dt_cld = round(time.time() - t_cld, 2)
+        _log_ai_decision("proxyapi_cloud", "deepseek-chat", task_prompt, cld_ans, dt_cld, 0)
+    else:
+        cld_ans = "(облако отключено: use_cloud=False — экономия токенов)"
+        dt_cld = 0.0
 
     report = (
         f"# Сравнительный анализ ИИ-решений{nl}"
@@ -1045,7 +1111,7 @@ def check_laptop_power_eco(threshold_percent: int = 25) -> str:
 
 
 @mcp.tool()
-def run_full_system_audit(send_to_phone: bool = True) -> str:
+def run_full_system_audit(send_to_phone: bool = True, use_cloud: bool = False) -> str:
     """Выполняет полный системный аудит всех узлов проекта XiaoZhi-PC (v4.1) и терминала ESP32-S3, формирует срез телеметрии, сравнивает Ollama vs DeepSeek и отправляет итоговый отчёт пользователю."""
     nl = chr(10)
     reflection = run_self_reflection()
@@ -1069,8 +1135,8 @@ def run_full_system_audit(send_to_phone: bool = True) -> str:
         "3) безопасность (DPAPI Vault, RedLineGuard) и интеграции с Home Assistant; "
         "4) конкретные приоритетные шаги модернизации для версии v4.2."
     )
-    cmp_res = compare_ai_brains(goal, send_to_phone=False)
-    deep_res = delegate_deep_task(goal, output_filename="full_system_audit_v41.md", send_to_phone=send_to_phone)
+    cmp_res = compare_ai_brains(goal, send_to_phone=False, use_cloud=use_cloud)
+    deep_res = delegate_deep_task(goal, output_filename="full_system_audit_v41.md", send_to_phone=send_to_phone, use_cloud=use_cloud)
     res = f"Полный системный аудит завершён.{nl}- Срез 8 контуров: workspace/live_telemetry_snapshot.txt{nl}- {cmp_res}{nl}- {deep_res}"
     _log_event("run_full_system_audit", {"send_to_phone": send_to_phone}, res)
     return res

@@ -118,3 +118,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 ## 10. Жёсткое ограничение
 
 ⚠️ **Не собирать и не прошивать прошивку с этого ноутбука, пока не закрыт вопрос с памятью** (MemTest86, 4+ прохода). Ошибка памяти даёт битый `.bin`, и при отсутствии сверки хеша в OTA он уйдёт на устройство.
+
+
+## 2026-12-06 — Патч стоимости LLM
+- Применён tools/patch_llm_cost_2026-12-06.py: дедуп-кэш в _call_gemini_proxy (workspace/llm_cache.json, TTL 24ч) + логирование usage; compare_ai_brains и run_full_system_audit -> use_cloud=False (облако opt-in); delegate_deep_task -> use_cloud (при False идёт в локальную Ollama); failover_power_grid.execute_with_avr -> prefer_local=True.
+- Бэкапы: backups/pc_agent.py.20261206_162441.bak, backups/failover_power_grid.py.20261206_162441.bak. pytest 12/12. Требуется рестарт MCP-моста.

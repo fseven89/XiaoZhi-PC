@@ -289,28 +289,72 @@ def _find_docker_desktop():
     return None
 
 
+DOCKER_LAUNCH_COOLDOWN = 600   # секунд между попытками поднять Docker Desktop
+DOCKER_LAUNCH_TS = os.path.join(BASE_DIR, "logs", "docker_launch.ts")
+
+
+def _docker_desktop_running():
+    """True, если процессы Docker Desktop уже запущены (тогда его не надо поднимать заново)."""
+    for image in ("Docker Desktop.exe", "com.docker.backend.exe"):
+        try:
+            r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq " + image, "/NH"],
+                               capture_output=True, text=True, timeout=15)
+            if image.lower() in (r.stdout or "").lower():
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def _docker_launch_allowed():
+    """Не чаще одной попытки запуска в DOCKER_LAUNCH_COOLDOWN секунд."""
+    try:
+        if os.path.exists(DOCKER_LAUNCH_TS):
+            last = float(open(DOCKER_LAUNCH_TS, encoding="utf-8").read().strip() or 0)
+            if time.time() - last < DOCKER_LAUNCH_COOLDOWN:
+                return False
+    except Exception:
+        pass
+    return True
+
+
+def _mark_docker_launch():
+    try:
+        with open(DOCKER_LAUNCH_TS, "w", encoding="utf-8") as f:
+            f.write(str(time.time()))
+    except Exception:
+        pass
+
+
 def ensure_docker_containers():
     """Docker Desktop при необходимости + все контейнеры проекта."""
     try:
-        probe = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=25)
+        probe = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=45)
     except Exception as e:
         _log("Docker недоступен:", repr(e))
         return
     if probe.returncode != 0:
-        _log("Docker не отвечает - запускаю Docker Desktop")
-        desktop = _find_docker_desktop()
-        if not desktop:
-            _log("Docker Desktop не найден: ни HKCU Run, ни стандартные пути")
-            return
-        try:
-            subprocess.Popen([desktop], creationflags=0x08000000)
-        except Exception as e:
-            _log("Не удалось запустить Docker Desktop:", repr(e))
-            return
+        if _docker_desktop_running():
+            _log("Docker не отвечает, но Docker Desktop уже запущен - жду готовности (не поднимаю повторно)")
+        else:
+            if not _docker_launch_allowed():
+                _log("Docker не отвечает; попытка запуска была менее 10 минут назад - пропускаю цикл")
+                return
+            desktop = _find_docker_desktop()
+            if not desktop:
+                _log("Docker Desktop не найден: ни HKCU Run, ни стандартные пути")
+                return
+            _log("Docker не отвечает - запускаю Docker Desktop")
+            try:
+                subprocess.Popen([desktop], creationflags=0x08000000)
+                _mark_docker_launch()
+            except Exception as e:
+                _log("Не удалось запустить Docker Desktop:", repr(e))
+                return
         for _ in range(30):
             time.sleep(5)
             try:
-                probe = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=25)
+                probe = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=45)
             except Exception:
                 continue
             if probe.returncode == 0:

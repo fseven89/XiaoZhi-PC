@@ -15,7 +15,7 @@ Write-Host "==========================================================" -Foregro
 
 Write-Host "`n[1/5] Проверка синтаксиса и прогон pytest..." -ForegroundColor Yellow
 & $py -m py_compile "$root\pc_agent.py" "$root\bridge_watchdog.py" "$root\ntfy_inbox_listener.py" "$root\dpapi_vault.py" "$root\redline_guard.py"
-& $pytest -q "$root\tests"
+& $pytest -q "$root\tests" --basetemp="$env:TEMP\pytest-xz"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERR] Тесты не пройдены! Синхронизация остановлена." -ForegroundColor Red
     exit 1

@@ -83,10 +83,13 @@ if ($WithPassword) {
 }
 
 # --- настройки задачи ---
+# ExecutionTimeLimit = [TimeSpan]::Zero → PT0S, то есть БЕЗ ограничения по времени.
+# Без этого параметра Windows ставит умолчание 72 часа и убивает сторожа каждые 3 суток.
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
-    -StartWhenAvailable -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5)
+    -StartWhenAvailable -MultipleInstances IgnoreNew -RestartCount 3 -RestartInterval (New-TimeSpan -Minutes 5) `
+    -ExecutionTimeLimit ([TimeSpan]::Zero)
 Set-ScheduledTask -TaskName $taskName -Settings $settings | Out-Null
-Ok 'Настройки: не останавливать на батарее, до 3 перезапусков с интервалом 5 мин, дубли исключены'
+Ok 'Настройки: без лимита времени, не останавливать на батарее, до 3 перезапусков через 5 мин, дубли исключены'
 
 # --- AutoReboot (по желанию) ---
 if ($SetAutoReboot) {
@@ -102,6 +105,9 @@ $after = Get-ScheduledTask -TaskName $taskName
 foreach ($t in $after.Triggers) { Write-Host ('   триггер: ' + $t.CimClass.CimClassName + ' | Enabled=' + $t.Enabled) }
 $after.Principal | Select-Object UserId,LogonType,RunLevel | Format-List | Out-String | Write-Host
 Write-Host ('   состояние: ' + $after.State)
+$lim = $after.Settings.ExecutionTimeLimit
+if ($lim -eq 'PT0S') { Write-Host '   лимит времени: без ограничения (PT0S)' -ForegroundColor Green }
+else { Warn ('лимит времени: ' + $lim + ' — должно быть PT0S (без ограничения)!') }
 
 Step 'Тестовый пуск (дублей не будет: работает файловый лок и IgnoreNew)'
 Start-ScheduledTask -TaskName $taskName

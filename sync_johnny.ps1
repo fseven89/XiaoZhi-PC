@@ -32,7 +32,13 @@ if (-not (Get-Process pythonw, python -ErrorAction SilentlyContinue)) { Remove-I
 $taskName = 'XiaoZhi-MCP-Bridge'
 $startedViaTask = $false
 try {
-    while ((Get-ScheduledTask -TaskName 'XiaoZhi-MCP-Bridge' -ErrorAction SilentlyContinue).State -eq 'Running') { Start-Sleep -Seconds 1 }
+    # Ждём завершения старой задачи с таймаутом 30 с (иначе цикл висит намертво)
+    $waitSec = 0
+    while ((Get-ScheduledTask -TaskName 'XiaoZhi-MCP-Bridge' -ErrorAction SilentlyContinue).State -eq 'Running' -and $waitSec -lt 30) {
+        Start-Sleep -Seconds 1
+        $waitSec++
+    }
+    if ($waitSec -ge 30) { Write-Host "[WARN] Задача не завершилась за 30 с — запускаю поверх" -ForegroundColor Yellow }
     Start-ScheduledTask -TaskName $taskName -ErrorAction Stop
     $startedViaTask = $true
 } catch {

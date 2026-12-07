@@ -24,6 +24,22 @@ _REDLINE = RedLineGuard(ttl_seconds=90)
 
 mcp = MCPServer("Johnny-Silverhand-Hub-v3")
 
+
+def _log_exception(e: Exception, context: str) -> None:
+    """Гигиена ошибок: вместо голого pass — лог в johnny_audit.jsonl.
+    Вызывать в except-блоках, где проглоченная ошибка скрывает реальную проблему."""
+    try:
+        entry = {
+            "timestamp": datetime.datetime.now().isoformat(timespec="seconds"),
+            "tool": "_log_exception",
+            "args": {"context": context, "error": str(e)[:200], "type": type(e).__name__},
+            "result": "logged"
+        }
+        with open(AUDIT_FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception:
+        pass  # логгер не должен ронять основной поток
+
 import base64 as _b64
 
 def _encode_rfc2047(text: str) -> str:
@@ -114,8 +130,8 @@ def _load_state() -> dict:
         try:
             with open(STATE_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
-        except Exception:
-            pass
+        except Exception as e:
+            _log_exception(e, "state.json read — режим сброшен на DEFAULT_MODE")
     return {"mode": os.getenv("DEFAULT_MODE", "companion")}
 
 def _save_state(state: dict):
@@ -390,8 +406,8 @@ def search_workspace_docs(query: str) -> str:
                         for idx, line in enumerate(f, 1):
                             if q in line.lower():
                                 matches.append(f"{fname} (стр. {idx}): {line.strip()[:120]}")
-                except Exception:
-                    pass
+                except Exception as e:
+                    _log_exception(e, f"file search '{query}' — файл {fname} пропущен")
     res = "\n".join(matches[:15]) if matches else f"Совпадений по запросу '{query}' не найдено."
     _log_event("search_workspace_docs", {"query": query}, f"Найдено: {len(matches)}")
     return res
@@ -492,8 +508,8 @@ def _open_serial_no_reset(port: str, baud: int = 115200):
     try:
         ser.dtr = False
         ser.rts = False
-    except Exception:
-        pass
+    except Exception as e:
+        _log_exception(e, "COM port init (dtr/rts) — терминал может молчать")
     return ser
 
 
@@ -1104,8 +1120,8 @@ def check_laptop_power_eco(threshold_percent: int = 25) -> str:
     if st.get("eco_triggered"):
         try:
             phone_send_ntfy(f"ВНИМАНИЕ: Ноутбук на батарее ({st['percent']}%). Перевожу Джонни в энергосберегающий режим.")
-        except Exception:
-            pass
+        except Exception as e:
+            _log_exception(e, "battery warning ntfy — предупреждение о батарее не дошло")
     _log_event("check_laptop_power_eco", {"threshold": threshold_percent}, st["status"])
     return st["status"]
 

@@ -74,8 +74,8 @@ def open_port():
     try:
         ser.dtr = False
         ser.rts = False
-    except Exception:
-        pass
+    except Exception as e:
+        _log("dtr/rts init failed: " + repr(e))
     return ser
 
 def main():

@@ -15,6 +15,16 @@ NTFY_TOPIC = os.getenv("PHONE_NTFY_TOPIC", "").strip()
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TG_API_BASE = os.getenv("TELEGRAM_API_BASE", "https://" + "api.telegram.org").strip().rstrip("/")
 
+
+def _log_inbox(msg: str):
+    """Гигиена ошибок: лог в logs/inbox_listener.log вместо голого pass."""
+    try:
+        with open(os.path.join(BASE_DIR, "logs", "inbox_listener.log"), "a", encoding="utf-8") as f:
+            ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            f.write(f"[{ts}] {msg}\n")
+    except Exception:
+        pass
+
 HTML_PAGE = """<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JOHNNY // INBOX 2077</title>
@@ -89,8 +99,8 @@ def tg_reply(chat_id: int, text: str):
         return
     try:
         requests.post(f"{TG_API_BASE}/bot{TG_TOKEN}/sendMessage", json={"chat_id": chat_id, "text": text}, timeout=45)
-    except Exception:
-        pass
+    except Exception as e:
+        _log_inbox("tg_reply failed: " + repr(e))
 
 def tg_download_file(file_id: str, target_path: str) -> tuple:
     try:

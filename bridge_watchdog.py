@@ -39,13 +39,30 @@ def _glog(msg):
         pass
 
 def _pid_alive(pid):
+    """P0.9: проверяем не только жив ли PID, но и что это именно bridge_watchdog.
+    Проблема 06.12: PID переиспользован системой, _pid_alive считал чужой процесс живым сторожем."""
     if pid <= 0 or pid == _MY_PID:
         return False
     try:
         h = _ct.windll.kernel32.OpenProcess(0x1000, False, pid)
         if h:
             _ct.windll.kernel32.CloseHandle(h)
-            return True
+            # P0.9: проверяем командную строку процесса — должен быть bridge_watchdog
+            try:
+                import subprocess
+                result = subprocess.run(
+                    ["wmic", "process", "where", f"ProcessId={pid}", "get", "CommandLine", "/value"],
+                    capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace"
+                )
+                cmdline = result.stdout.lower()
+                if "bridge_watchdog" in cmdline or "pythonw" in cmdline:
+                    return True
+                # PID жив, но это не сторож — считаем лок устаревшим
+                _glog("PID=" + str(pid) + " alive but NOT watchdog: " + cmdline[:100])
+                return False
+            except Exception:
+                # wmic недоступен — fallback на старое поведение (проверяем только жив ли PID)
+                return True
     except Exception:
         pass
     return False

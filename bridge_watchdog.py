@@ -1,8 +1,20 @@
-# === pythonw stderr redirect (v7) ===
+# === pythonw stderr redirect (v8: + ротация P0.2) ===
 import sys as _sys_pw
 if _sys_pw.executable.lower().endswith("pythonw.exe"):
     try:
-        _log_pw = open(r"C:\XiaoZhi-PC\logs\pythonw_diag.log", "a", encoding="utf-8", buffering=1)
+        _pw_log_path = r"C:\XiaoZhi-PC\logs\pythonw_diag.log"
+        # P0.2: ротация перед открытием (хранится 3 архива по 2 МБ)
+        try:
+            import os as _pw_os
+            if _pw_os.path.exists(_pw_log_path) and _pw_os.path.getsize(_pw_log_path) > 2 * 1024 * 1024:
+                for _i in range(2, 0, -1):
+                    _src = f"{_pw_log_path}.{_i}"
+                    if _pw_os.path.exists(_src):
+                        _pw_os.replace(_src, f"{_pw_log_path}.{_i + 1}")
+                _pw_os.replace(_pw_log_path, f"{_pw_log_path}.1")
+        except Exception:
+            pass
+        _log_pw = open(_pw_log_path, "a", encoding="utf-8", buffering=1)
         _sys_pw.stdout = _log_pw
         _sys_pw.stderr = _log_pw
         print("=== pythonw start, pid=" + str(__import__("os").getpid()) + " ===")

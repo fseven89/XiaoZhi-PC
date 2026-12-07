@@ -25,6 +25,23 @@ _REDLINE = RedLineGuard(ttl_seconds=90)
 mcp = MCPServer("Johnny-Silverhand-Hub-v3")
 
 
+def _rotate_if_big(path: str, max_bytes: int = 5 * 1024 * 1024, keep: int = 3) -> None:
+    """P0.2 ротация: файл > max_bytes -> сдвигаем .1/.2/.3, храним keep архивов."""
+    try:
+        if not os.path.exists(path) or os.path.getsize(path) < max_bytes:
+            return
+        for i in range(keep - 1, 0, -1):
+            src = f"{path}.{i}"
+            if os.path.exists(src):
+                os.replace(src, f"{path}.{i + 1}")
+        oldest = f"{path}.{keep}"
+        if os.path.exists(oldest):
+            os.remove(oldest)
+        os.replace(path, f"{path}.1")
+    except Exception:
+        pass  # ротация не должна ронять логгер
+
+
 def _log_exception(e: Exception, context: str) -> None:
     """Гигиена ошибок: вместо голого pass — лог в johnny_audit.jsonl.
     Вызывать в except-блоках, где проглоченная ошибка скрывает реальную проблему."""
@@ -165,6 +182,7 @@ def _log_ai_decision(engine: str, model: str, prompt: str, response: str, durati
         "response": _redact_secrets(response)
     }
     try:
+        _rotate_if_big(AI_AUDIT_FILE)
         with open(AI_AUDIT_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + chr(10))
     except Exception:
@@ -179,6 +197,7 @@ def _log_event(tool_name: str, args: dict, result: str):
         "result": _redact_secrets(str(result))[:1000]
     }
     try:
+        _rotate_if_big(AUDIT_FILE)
         with open(AUDIT_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
     except Exception:

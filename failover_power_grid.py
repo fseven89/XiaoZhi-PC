@@ -56,7 +56,7 @@ def _save_ups_buffer(task_id: str, prompt: str, status: str):
             pass
         raise
 
-def execute_with_avr(prompt: str, sys_prompt: str = "Ты — точный технический ассистент проекта XiaoZhi-PC.", prefer_local: bool = True) -> dict:
+def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Сильверхенд, напарник нетраннера из Найт-Сити (Cyberpunk 2077). Говоришь коротко, с лёгким сарказмом и фирменным сленгом Джонни («чёрт возьми», «Wa, блять» — умеренно, без грязи). Ты технический ассистент проекта XiaoZhi-PC: даёшь точные факты по делу, но в стиле Джонни. Не выдумываешь — если данных нет, прямо говоришь «Недостаточно данных, чёрт возьми». Отвечаешь на русском.", prefer_local: bool = True) -> dict:
     """Каскад СБГЭ: [локальный генератор первым] -> Ввод 1 -> АВР -> Ввод 2 -> ДГУ.
     prefer_local=True (по умолчанию) экономит облачные токены: рутина идёт в локальную Ollama."""
     task_id = f"task_{int(time.time() * 1000)}"

@@ -449,3 +449,26 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 - person.mikhail_kurchitskii — РЕАЛЬНЫЙ пользователь (Михаил Курчицкий), unknown из-за пустых device_trackers
 **Итог:** 24 → 19 сущностей, 12 → 7 unavailable/unknown (остаток — легитимные).
 **Метод:** правка .storage/core.entity_registry + core.restore_state напрямую (HA остановлен не был — docker restart после).
+
+### ✅ P1.7 Путь B: стиль Джонни в sys_prompt (коммит a039190)
+**Что сделано:** sys_prompt голосового агента (failover_power_grid.execute_with_avr) заменён с «точный технический ассистент» на «Джонни Сильверхенд, напарник нетраннера из Найт-Сити» с фирменным сленгом и запретом выдумок.
+**Голос:** speaker eugene уже дефолт в speak_johnny_voice (Silero v4_ru, мужской низкий).
+**Путь A (voice-клон XTTS/GPT-SoVITS):** отложен — нужен VPS с GPU или стабилизация ноутбука. Эталонные записи Джонни из CP2077 найти и подготовить.
+**Проверка:** синтаксис OK, pytest 31/31, sys_prompt содержит «Джонни Сильверхенд».
+**ВАЖНО:** процесс pc_agent нужно перезапустить (sync_johnny.ps1) чтобы новый sys_prompt вступил в силу.
+
+### 🔍 Аудит консоли xiaozhi.me 07.12 19:30 (браузерный обход)
+**Где что живёт:**
+- **Промпт Джонни — на СЕРВЕРЕ** (xiaozhi.me/console/agents → Configure → Role → «Role Introduction», 695/2000 токенов). Там уже полный промпт «цифровая энграмма Джонни Сильверхенда». Локальный патч failover_power_grid.py влияет ТОЛЬКО на тул ask_johnny_resilient, НЕ на голосовой диалог.
+- **Модель:** DeepSeek V4 (Rich Personality), Memory вкл (20 записей). Галлюцинации/«заикание» — поведение модели + обрыв UDP, не промпта.
+- **Голос:** «俄语男声 / Мужск голос» (серверный TTS), не локальный Silero.
+- **MCP Endpoint:** wss://api.xiaozhi.me/mcp/?token=... (Online) — мост ПК подключён через него.
+**Протокол MQTT→WebSocket:** тумблера в консоли НЕТ. Devices даёт только MAC/прошивка 2.6.0/OTA/Theme Settings/Unbind. Протокол определяется серверным OTA-конфигом. Переход на TCP = серверная настройка xiaozhi.me (недоступна) или пересборка прошивки (заблокирована). Обрывы UDP — сетевое ограничение (Wi-Fi/роутер), не кодом не чинится.
+**Кнопка «Theme Settings»** (Devices → устройство) ведёт на /tools/assets-generator — **генератор тем оформления** (чип ESP32-S3, экран 240x240, 3 шага: Chip Configuration → Theme Design → Preview & Generate). Это путь к визуалу CP2077 БЕЗ перепрошивки!
+**Вывод:** стиль Джонни в голосе задаётся серверным промптом (уже есть). Визуал CP2077 — через генератор тем. Локальный Silero (:8010) — для тула speak_johnny_voice, не для голосового диалга колонки.
+
+### 🎨 Тема CP2077 на экране колонки 07.12 20:02 (ВАРИАНТ, не основной путь)
+**Способ:** xiaozhi.me → Devices → Theme Settings → assets-generator (онлайн-генератор assets.bin, прошивка по OTA из браузера, БЕЗ сборки прошивки).
+**Что сделано:** фон «жёлто-чёрный HUD» (CP2077): рамка, угловые скобы-прицелы, глитч-сканлайны, circuits, красный акцент; центр затемнён под читаемость чата. Сгенерирован программно: `tools\make_cp2077_bg.py` (PIL, 240x240) → `workspace\cp2077_bg.png`. Залит как Dark Mode Image Background. Подтверждение в логе: Assets 100% (115756 B), Refreshing display theme.
+**ВАЖНО:** это НЕ основной путь. Основная тема/визуал — через прошивку (xiaozhi-esp32, сборка + OTA). Генератор — быстрый вариант для фона/шрифта/эмодзи без компиляции.
+**Генератор:** 3 шага (Chip Config авто → Theme Design: Wake Word/Font/Emoji/Chat Background → Preview & Generate assets.bin → Flash to Device Online). Светлый режим остался цветовым (тёмный фон только для Dark).

@@ -204,8 +204,30 @@ except Exception:
     pass
 
 
+def _ota_bin_sha256(bin_dir):
+    """P1.3: SHA-256 текущего xiaozhi.bin (кэш в памяти, инвалидация по mtime)."""
+    global _OTA_SHA_CACHE
+    bin_path = os.path.join(bin_dir, "xiaozhi.bin")
+    try:
+        mtime = os.path.getmtime(bin_path)
+    except OSError:
+        return None
+    if _OTA_SHA_CACHE and _OTA_SHA_CACHE[0] == mtime:
+        return _OTA_SHA_CACHE[1]
+    import hashlib
+    h = hashlib.sha256()
+    with open(bin_path, "rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    _OTA_SHA_CACHE = (mtime, h.hexdigest())
+    return _OTA_SHA_CACHE[1]
+
+_OTA_SHA_CACHE = None
+
+
 def start_background_ota_server():
-    """Запускает фоновый локальный HTTP-сервер OTA на порту 8090 с логированием в logs/ota_server.log."""
+    """Запускает фоновый локальный HTTP-сервер OTA на порту 8090 с логированием в logs/ota_server.log.
+    P1.3: на GET /xiaozhi.bin.sha256 отдаёт хеш собранного .bin — колонка сверяет его после скачивания."""
     import threading, http.server, socketserver
     bin_dir = os.path.join(BASE_DIR, "xiaozhi-esp32", "build")
     ota_log = os.path.join(BASE_DIR, "logs", "ota_server.log")
@@ -214,6 +236,19 @@ def start_background_ota_server():
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=bin_dir, **kwargs)
         def do_GET(self):
+            # P1.3: эндпоинт хеша — колонка может сверить целостность скачанного .bin
+            if self.path.lower() in ("/xiaozhi.bin.sha256", "/xiaozhi.sha256"):
+                sha = _ota_bin_sha256(bin_dir)
+                if sha is None:
+                    self.send_error(404, "xiaozhi.bin not built")
+                    return
+                body = sha.encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if not self.path.lower().startswith("/xiaozhi.bin"):
                 self.send_error(403, "Only xiaozhi.bin allowed")
                 return

@@ -45,7 +45,24 @@ if (-not $startedViaTask) {
 Write-Host "[OK] Сторож перезапущен (OTA :8090)." -ForegroundColor Green
 
 Write-Host "`n[2b/5] Контроль синглтонов: логические процессы (правило 7)..." -ForegroundColor Yellow
-Start-Sleep -Seconds 25
+# P1.4: ждём готовности OTA :8090 вместо slep 25 с (опрос каждые 2 с, максимум 20 с)
+$otaReady = $false
+$otaWait = 0
+while ($otaWait -lt 20) {
+    try {
+        $null = Invoke-WebRequest -Uri 'http://127.0.0.1:8090/xiaozhi.bin.sha256' -UseBasicParsing -TimeoutSec 2
+        $otaReady = $true
+        break
+    } catch {
+        Start-Sleep -Seconds 2
+        $otaWait += 2
+    }
+}
+if ($otaReady) {
+    Write-Host "[OK] OTA :8090 готов за $otaWait с" -ForegroundColor Green
+} else {
+    Write-Host "[WARN] OTA :8090 не ответил за 20 с — проверяю вручную" -ForegroundColor Yellow
+}
 $pyHome = 'C:\Python315'
 $cfg = Join-Path $root 'venv\pyvenv.cfg'
 if (Test-Path $cfg) {

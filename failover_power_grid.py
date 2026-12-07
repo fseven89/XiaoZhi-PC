@@ -39,8 +39,22 @@ def _save_ups_buffer(task_id: str, prompt: str, status: str):
     if len(data) > 30:
         for k in list(data.keys())[:-30]:
             del data[k]
-    with open(UPS_BUFFER_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+    # P0.6: атомарная запись через os.replace — обрыв питания не портит буфер
+    import tempfile
+    logs_dir = os.path.dirname(UPS_BUFFER_FILE)
+    fd, tmp_path = tempfile.mkstemp(dir=logs_dir, suffix=".tmp", prefix="ups_")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_path, UPS_BUFFER_FILE)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except Exception:
+            pass
+        raise
 
 def execute_with_avr(prompt: str, sys_prompt: str = "Ты — точный технический ассистент проекта XiaoZhi-PC.", prefer_local: bool = True) -> dict:
     """Каскад СБГЭ: [локальный генератор первым] -> Ввод 1 -> АВР -> Ввод 2 -> ДГУ.

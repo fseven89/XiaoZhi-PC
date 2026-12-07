@@ -33,9 +33,26 @@ def _load_lessons() -> Dict[str, Any]:
 
 
 def _save_lessons(data: Dict[str, Any]) -> None:
+    """P0.6: атомарная запись через os.replace — обрыв питания не портит файл."""
+    import os
+    import tempfile
     WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
     data["updated_at"] = datetime.datetime.now().isoformat(timespec="seconds")
-    LESSONS_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    content = json.dumps(data, ensure_ascii=False, indent=2)
+    # Пишем во временный файл в той же директории, потом атомарно заменяем
+    fd, tmp_path = tempfile.mkstemp(dir=str(WORKSPACE_DIR), suffix=".tmp", prefix="lessons_")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(content)
+            f.flush()
+            os.fsync(f.fileno())  # принудительный сброс на диск
+        os.replace(tmp_path, str(LESSONS_FILE))  # атомарная замена
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except Exception:
+            pass
+        raise
 
 
 def analyze_logs_and_learn(

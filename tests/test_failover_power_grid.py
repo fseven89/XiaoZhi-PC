@@ -64,7 +64,6 @@ def test_local_skipped_when_prefer_local_false(monkeypatch):
     monkeypatch.setattr(fg.requests, "post", post)
     monkeypatch.setenv("LLM_API_KEY", "test_key")
     monkeypatch.setenv("LLM_BASE_URL", "https://api.proxyapi.ru/openai/v1/chat/completions")
-    monkeypatch.setattr(fg.requests, "post", post)
     r = fg.execute_with_avr("привет", prefer_local=False)
     assert "ВВОД №1" in r["line"]
     assert not any("11434" in u for u in calls)

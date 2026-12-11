@@ -66,7 +66,7 @@ def _encode_rfc2047(text: str) -> str:
 
 def _get_telegram_config() -> tuple[str, str, str]:
     token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    api_base = os.getenv("TELEGRAM_API_BASE", "https://telegram.org").strip().rstrip("/")
+    api_base = os.getenv("TELEGRAM_API_BASE", "https://api.telegram.org").strip().rstrip("/")
     chat_id = os.getenv("TELEGRAM_ALLOWED_USER_ID", "").strip()
     if not chat_id:
         owner_file = os.path.join(LOGS_DIR, "tg_owner_id.txt")

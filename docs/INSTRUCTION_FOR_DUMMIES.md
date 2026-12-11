@@ -280,3 +280,212 @@ Get-Content C:\XiaoZhi-PC\logs\esp32_live.log -Tail 30
 ---
 
 *Документ собран по фактам из ARCHITECTURE.md, HARDWARE_PASSPORT.md и README.md. Все числа имеют источник. Если что-то устарело — обнови по замерам.*
+
+---
+
+## 12. Структурно-диаграммная схема (архитектура + потоки)
+
+### 12.1. Три контура (общая схема)
+
+```mermaid
+flowchart TB
+    subgraph USER["👤 Пользователь"]
+        VOICE["Голос<br/>«Джонни, проверь ПК»"]
+        PHONE["Телефон<br/>Telegram / ntfy"]
+        BROWSER["Браузер<br/>:8787 (Inbox)"]
+    end
+
+    subgraph ESP32["🔊 КОНТУР 1: ESP32-S3 Терминал"]
+        MIC["Микрофон I2S<br/>GPIO 4/5/6"]
+        AFE["AFE Audio Engine<br/>VAD + MultiNet6"]
+        WAKE["Wake Word<br/>«Эй, Джонни»<br/>порог 0.45"]
+        STATE["Device StateMachine<br/>idle ↔ listening ↔ speaking"]
+        MCP32["MCP Server (15 tools)<br/>self.upgrade_firmware_local<br/>self.screen.*, self.ble.*"]
+        HUD["Relic HUD<br/>LVGL 9.5 / lv_layer_top()"]
+        SPK["Динамик I2S<br/>GPIO 7/15/16 (24 кГц)"]
+        OTA_CLI["OTA Client<br/>esp_ota_write<br/>rollback при 3 boot fails"]
+        MIC --> AFE --> WAKE --> STATE
+        STATE --> MCP32
+        MCP32 --> HUD
+        STATE --> SPK
+        MCP32 --> OTA_CLI
+    end
+
+    subgraph CLOUD["☁️ КОНТУР 2: Облако 24/7"]
+        LLM["api.xiaozhi.me<br/>LLM (DeepSeek/GPT-4o)<br/>+ MCP Gateway"]
+        CF["Cloudflare Worker<br/>blue-pond-f7d4<br/>Telegram proxy + heartbeat"]
+        TG["Telegram Bot<br/>@Xiaohzi_PC_bridge_bot"]
+        NTFY["ntfy.sh<br/>push fallback"]
+        PROXY["ProxyAPI.ru<br/>DeepSeek + GPT-4o-mini"]
+        LLM <--> PROXY
+        LLM <--> CF
+        CF <--> TG
+        CF --> NTFY
+    end
+
+    subgraph PC["💻 КОНТУР 3: ПК-Узел C:\XiaoZhi-PC"]
+        WD["bridge_watchdog.py<br/>мютекс v10 + OTA :8090<br/>+ auto-heal Ollama"]
+        PIPE["mcp_pipe.py<br/>WSS ↔ stdio мост"]
+        AGENT["pc_agent.py<br/>42 MCP-tools"]
+        RL["redline_guard.py<br/>DLP + 4-значный код"]
+        SBGE["failover_power_grid.py<br/>ИТ-СБГЭ: 4 уровня"]
+        INBOX["ntfy_inbox_listener.py<br/>TG + ntfy + :8787"]
+        LOGGER["esp32_serial_logger.py<br/>COM6 → esp32_live.log"]
+        OLLAMA["Ollama :11434<br/>johnny-tuned"]
+        SILERO["Silero TTS :8010<br/>Docker"]
+        HA["Home Assistant :8123<br/>Docker"]
+        OTA_SRV["HTTP :8090<br/>build/xiaozhi.bin"]
+        WD --> PIPE
+        WD --> LOGGER
+        WD --> INBOX
+        WD --> OTA_SRV
+        WD --> OLLAMA
+        PIPE <--> AGENT
+        AGENT --> RL
+        AGENT --> SBGE
+        AGENT --> SILERO
+        AGENT --> HA
+        SBGE --> OLLAMA
+    end
+
+    ESP32 -.WSS.-> LLM
+    PIPE -.WSS.-> LLM
+    OTA_CLI -.HTTP GET :8090.-> OTA_SRV
+    WD -.heartbeat.-> CF
+    INBOX <--> TG
+    INBOX <--> NTFY
+    AGENT --> TG
+    AGENT --> NTFY
+    VOICE --> MIC
+    PHONE <--> TG
+    PHONE <--> NTFY
+    BROWSER <--> INBOX
+```
+
+
+### 12.2. «Кто с кем говорит» (порты, протоколы)
+
+| Источник → Цель | Протокол | Порт / IP | Что передаётся |
+|---|---|---|---|
+| ESP32 → api.xiaozhi.me | WSS (TLS) | 443 | Голос Opus, MCP-запросы |
+| ESP32 → ПК :8090 | HTTP GET | 192.168.0.6:8090 | xiaozhi.bin (OTA) |
+| mcp_pipe ↔ api.xiaozhi.me | WSS | 443 | MCP JSON-RPC |
+| pc_agent → Telegram | HTTPS (через Worker) | 443 | sendMessage / sendPhoto / sendDocument |
+| pc_agent → ntfy.sh | HTTPS | 443 | push (fallback) |
+| pc_agent → ProxyAPI.ru | HTTPS | 443 | chat/completions (DeepSeek / GPT-4o-mini) |
+| pc_agent → Ollama | HTTP | 127.0.0.1:11434 | /api/chat (johnny-tuned) |
+| pc_agent → Silero | HTTP | 127.0.0.1:8010 | /tts (WAV) |
+| pc_agent → Home Assistant | HTTP REST | 127.0.0.1:8123 | /api/states, /api/services |
+| bridge_watchdog → Cloudflare | HTTPS POST | 443 | /sbge-heartbeat + X-SBGE-Token |
+| Пользователь → ПК :8787 | HTTP | 192.168.0.6:8787 | Веб-форма upload в inbox |
+
+
+### 12.3. «Что где лежит» (схема папок)
+
+```
+C:\XiaoZhi-PC\
+├── docs\                          # 📚 Документация (канон)
+│   ├── AI_NOTES.md                #   читать первой (16 КБ)
+│   ├── AI_NOTES_ARCHIVE.md        #   история (86 КБ)
+│   ├── ARCHITECTURE.md            #   карта ответственности
+│   ├── DEV_RULES.md               #   30 правил
+│   ├── DOC_STANDARD.md            #   стандарт оформления
+│   ├── FACT_BASE_2026-12-04.md    #   замеры (42 тула, Kingston)
+│   ├── HARDWARE_PASSPORT.md       #   пины, GPIO 21 — hold
+│   ├── INSTRUCTION_FOR_DUMMIES.md #   этот файл
+│   ├── ROADMAP.md                 #   P0–P3 (P0.2 ✅, P1.13 ✅)
+│   ├── CHANGELOG.md               #   летопись
+│   └── adr\                       #   ADR 0001 (два каскада)
+├── workspace\                     # 🗂️ Рабочая область
+│   ├── MASTER_CONTEXT.md          #   слепок
+│   ├── notes.md                   #   заметки
+│   ├── lessons_learned.json       #   уроки
+│   └── project_diary.md           #   дневник
+├── logs\                          # 📋 Журналы
+│   ├── bridge_watchdog.log        #   сторож (ротация 1 МБ × 3)
+│   ├── esp32_live.log             #   плата (trim 5 МБ)
+│   ├── esp32_serial_logger.log    #   логгер (ротация 5 МБ × 3)
+│   ├── mcp_pipe.log               #   труба (ротация 1 МБ × 3)
+│   ├── pc_agent.err.log           #   агент (ротация 5 МБ × 3)
+│   ├── johnny_audit.jsonl         #   аудит (ротация 5 МБ × 3)
+│   ├── ai_decisions_audit.jsonl   #   ИИ-решения (ротация 5 МБ × 3)
+│   └── sbge_failover_audit.jsonl  #   СБГЭ
+├── backups\                       # 💾 Бэкапы (5 архивов)
+├── venv\                          # 🐍 Python 3.15 (Windows)
+├── xiaozhi-esp32\                 # 🔧 Прошивка (C++/ESP-IDF)
+│   ├── main\                      #   application.cc, mcp_server.cc
+│   ├── build\                     #   xiaozhi.bin
+│   ├── sdkconfig                  #   для QEMU
+│   └── sdkconfig.docker           #   для сборки
+├── ha-config\                     # 🏠 Home Assistant
+├── firmware-backup\               # 💿 Заводской дамп 16 МБ
+├── .env                           # 🔑 Секреты (17 ключей)
+├── vault.dpapi                    # 🔐 DPAPI-сейф
+└── *.py                           # 🐍 12 модулей ПК-узла
+```
+
+
+### 12.4. «Что происходит, когда я говорю» (поток данных)
+
+```mermaid
+sequenceDiagram
+    participant U as 👤 Пользователь
+    participant E as 🔊 ESP32-S3
+    participant C as ☁️ api.xiaozhi.me
+    participant P as 💻 ПК (mcp_pipe)
+    participant A as 🤖 pc_agent
+
+    U->>E: «Джонни, проверь ПК»
+    E->>E: Wake Word (MultiNet6, порог 0.45)
+    E->>C: WSS: голос Opus
+    C->>C: ASR → LLM → MCP-вызов
+    C->>P: WSS: MCP JSON-RPC
+    P->>A: stdio: MCP JSON-RPC
+    A->>A: get_pc_telemetry()
+    A-->>P: stdout: результат
+    P-->>C: WSS: результат
+    C-->>E: WSS: ответ (TTS)
+    E->>U: динамик: «CPU 11%, RAM 51%...»
+```
+
+### 12.5. «Что происходит, когда ПК выключен» (fallback)
+
+```mermaid
+flowchart LR
+    U["👤 Пользователь"] --> E["🔊 ESP32-S3"]
+    E --> C["☁️ api.xiaozhi.me"]
+    C -->|"ПК офлайн"| C2["LLM отвечает сам<br/>(без MCP-тулов)"]
+    C2 --> E2["🔊 ESP32-S3 (TTS)"]
+    E2 --> U2["👤 Пользователь"]
+    style C2 fill:#ffcccc
+    style E2 fill:#ffcccc
+```
+
+**Важно:** если ПК выключен — голосовой контур работает (облако), но инструменты (файлы, HA, Docker) — недоступны. Fallback :8091 (локальный сервер) — каркас, полный цикл не реализован.
+
+### 12.6. «Что происходит при OTA» (обновление прошивки)
+
+```mermaid
+sequenceDiagram
+    participant U as 👤 Пользователь
+    participant E as 🔊 ESP32-S3
+    participant P as 💻 ПК (:8090)
+    participant F as 📦 build/xiaozhi.bin
+
+    U->>E: «Джонни, обнови прошивку»
+    E->>E: self.upgrade_firmware_local (URL хардкод)
+    E->>P: HTTP GET /xiaozhi.bin
+    P->>F: читает файл (2.79 МБ)
+    F-->>P: блоки 4 КБ
+    P-->>E: xiaozhi.bin
+    E->>E: esp_ota_write → ota_1
+    E->>E: перезагрузка
+    Note over E: rollback при 3 boot fails
+```
+
+**Важно:** SHA-256 не сверяется в `ota.cc` (P1.3 — сервер готов, прошивка — нет). `ota_in_progress_` — мёртвый (P1.1).
+
+---
+
+**Схема актуальна** на **11.12.2026**. **Источники:** `ARCHITECTURE.md`, `FACT_BASE_2026-12-04.md`, `HARDWARE_PASSPORT.md`.
+

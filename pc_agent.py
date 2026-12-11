@@ -1226,7 +1226,7 @@ def speak_johnny_voice(text: str, speaker: str = "eugene") -> str:
 def _speak_offline_windows_sapi(text: str) -> str:
     clean_txt = text.replace('"', ' ').replace("'", " ").replace("`", " ").strip()
     ps_tts = f'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate = 1; $s.Speak("{clean_txt}");'
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_tts], capture_output=True, text=True, timeout=30)
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_tts], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
     return "Озвучено локальным голосовым синтезатором ПК." if r.returncode == 0 else f"Ошибка SAPI: {r.stderr.strip()}"
 
 @mcp.tool()

@@ -19,6 +19,10 @@
    Файл `sdkconfig` руками не редактировать и не подменять. Никаких `build` без `-D SDKCONFIG`.
 
 3. **Кодировка.** `.py/.md/.json/.h/.cc/.txt` — UTF-8 БЕЗ BOM. `.ps1` с кириллицей — UTF-8 С BOM.
+
+**3a. Кодировка в PowerShell 5.1.** Чтение — только `[System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)`. Запись — только `[System.IO.File]::WriteAllText($path, $text, (New-Object System.Text.UTF8Encoding($false)))`. **Запрещено:** `Set-Content -Encoding utf8NoBOM` (нет в 5.1), `Out-File -Encoding utf8` (пишет BOM), `Get-Content -Encoding UTF8` (врёт при проверке).
+
+**3b. Перед перекодировкой — проверить все бэкапы через .NET.** Если .NET показывает нормальную кириллицу — файл **чистый**, перекодировать **не нужно**. Если кракозябры — **не перекодировать cp1251→UTF-8** (усугубит), а **восстановить из бэкапа**.
    `.gitattributes` = `* text=auto eol=lf`, `git config core.autocrlf false`.
    После любой автоправки — проверка на порчу:
    `Select-String -Path <файлы> -Pattern "вЂ|Р Ў|Р В Р"` → должно быть пусто.
@@ -87,6 +91,8 @@
 ## VI. НАБЛЮДАЕМОСТЬ И НАДЁЖНОСТЬ (введено после недели ошибок 01-07.12.2026)
 
 16. **Гигиена ошибок.** Запрещены голые `except: pass` в критичных путях.
+
+**16a. Критичные пути:** (1) чтение/запись `state.json`, `lessons_learned.json`, `ups_task_buffer.json`; (2) сетевые вызовы (Telegram, ntfy, Ollama, ProxyAPI); (3) `subprocess.run` (PowerShell, Docker); (4) работа с COM6. **Best-effort:** логирование, телеметрия, ротация логов — `except: pass` допустим, но **обязателен** комментарий `# best-effort: не роняем основной поток`.
     Каждый `except` должен либо логировать (`_log_exception`, `_log`, `_log_inbox`),
     либо обрабатывать ошибку (fallback, retry, alert).
     Исключение: best-effort logging/telemetry writes (heartbeat, audit log) — там `pass` допустим.
@@ -110,6 +116,8 @@
     - Проверка: в `workspace/*audit*.md` не должно быть чисел, которых нет в `live_telemetry_snapshot.txt`
 
 20. **Тесты перед коммитом.** Любой коммит с правкой `.py` обязан проходить `pytest tests/` (24/24).
+
+**20a. Pre-commit hook:** `.git/hooks/pre-commit` запускает `pytest tests/ -q`. Если exit ≠ 0 — коммит **блокируется**. Установка: `python tools/install_precommit.py` (создать скрипт). **Альтернатива:** GitHub Actions `.github/workflows/pytest.yml` (пока нет — но можно добавить).
     Исключение: правки только в `.md`, `.ps1`, комментариях.
     Проверка: `git log --oneline -5 --name-only | Select-String '\.py'` → для каждого коммита с `.py` должен быть прогон тестов.
 
@@ -140,6 +148,14 @@
     Проверка: `Get-ChildItem *.py, *.ps1` — каждый файл есть в таблице 10.2.
 
 27. **Итог этапа — в AI_NOTES.** По завершении этапа (или его части) — запись в
+
+## VIII. POWERSHELL 5.1 И ДОКУМЕНТАЦИЯ (введено 11.12.2026)
+
+28. **PowerShell 5.1 — кодировка.** `Set-Content -Encoding utf8NoBOM` **нет в 5.1**. `Out-File -Encoding utf8` **пишет BOM**. `Get-Content -Encoding UTF8` **врёт** (кракозябры). Использовать только `[System.IO.File]::ReadAllText/WriteAllText` с `UTF8Encoding($false)`.
+
+29. **Перед перекодировкой — проверить бэкапы через .NET.** Если .NET показывает нормальную кириллицу — файл **чистый**, перекодировать **не нужно**. Если кракозябры — **восстановить из бэкапа**, не перекодировать.
+
+30. **При перемещении .md в другую папку — обновить относительные ссылки.** `lint_docs.ps1` ловит битые ссылки, но **лучше** делать сразу. Пример: `](docs/README.md)` внутри `docs/README.md` → `](README.md)`.
     `docs/AI_NOTES.md` с пометкой ✅ (готово) / ⚠️ (есть проблемы) / ❌ (провалено),
     кратким описанием что сделано и что осталось. Проверка: в AI_NOTES.md есть
     запись за текущий этап с явной пометкой.

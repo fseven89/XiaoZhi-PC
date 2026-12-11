@@ -215,6 +215,8 @@ def _create_auto_backup(reason: str = "auto") -> str:
         for root, dirs, files in os.walk(WORKSPACE_DIR):
             dirs[:] = [d for d in dirs if d not in skip_dirs and not d.startswith("build")]
             for file in files:
+                if file.endswith((".zip", ".bin", ".elf", ".map", ".a", ".o")):
+                    continue
                 full_p = os.path.join(root, file)
                 zf.write(full_p, arcname=os.path.relpath(full_p, BASE_DIR))
     all_bkp = sorted(glob.glob(os.path.join(BACKUPS_DIR, "backup_*.zip")))

@@ -777,31 +777,45 @@ def _call_gemini_proxy(sys_prompt: str, user_prompt: str, temp: float = 0.3) -> 
     if cached is not None:
         _log_event("proxyapi_cache_hit", {"key": cache_key}, "дедуп-кэш: облако не задействовано")
         return cached
-    api_key = os.getenv("LLM_API_KEY", "").strip()
-    if not api_key:
-        return "Ошибка: LLM_API_KEY не задан в .env."
-    url = "https://" + "api.proxyapi" + ".ru/v1/chat/completions"
-    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    # Каскад ИТ-СБГЭ: Ввод1 Cloudflare (бесплатно) -> АВР -> Ввод2 ProxyAPI (платно)
+    inputs = [
+        ("cloudflare", os.getenv("LLM_BASE_URL", "").strip(),
+         os.getenv("LLM_API_KEY", "").strip(),
+         [os.getenv("LLM_MODEL", "@cf/meta/llama-3.1-8b-instruct").strip()]),
+        ("proxyapi", os.getenv("DEEPSEEK_BASE_URL", "").strip() or "https://api.proxyapi.ru/openai/v1/chat/completions",
+         os.getenv("DEEPSEEK_API_KEY", "").strip(),
+         [os.getenv("DEEPSEEK_MODEL", "gpt-4o-mini").strip()]),
+    ]
     last_err = "нет попыток"
-    for model_name in ["deepseek/deepseek-chat", "openai/gpt-4o-mini"]:
-        payload = {
-            "model": model_name,
-            "messages": [
-                {"role": "system", "content": sys_prompt},
-                {"role": "user", "content": user_prompt}
-            ],
-            "temperature": temp
-        }
-        resp = requests.post(url, headers=headers, json=payload, timeout=60)
-        if resp.ok:
-            body = resp.json()
-            answer = body["choices"][0]["message"]["content"].strip()
-            _log_event("proxyapi_call", {"model": model_name, "usage": body.get("usage", {})},
-                       f"prompt {len(user_prompt)} символов")
-            _llm_cache_put(cache_key, answer)
-            return answer
-        last_err = f"{model_name}: {resp.status_code} {resp.text[:150]}"
-    raise RuntimeError(f"ProxyAPI: {last_err}")
+    for name, url, api_key, models in inputs:
+        if not url or not api_key:
+            last_err = f"{name}: URL/ключ не заданы"
+            continue
+        headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+        for model_name in models:
+            payload = {
+                "model": model_name,
+                "messages": [
+                    {"role": "system", "content": sys_prompt},
+                    {"role": "user", "content": user_prompt}
+                ],
+                "temperature": temp
+            }
+            try:
+                resp = requests.post(url, headers=headers, json=payload, timeout=60)
+            except Exception as e:
+                last_err = f"{name}/{model_name}: {e}"
+                continue
+            if resp.ok:
+                body = resp.json()
+                answer = body["choices"][0]["message"]["content"].strip()
+                _log_event("llm_cascade_call", {"input": name, "model": model_name,
+                            "usage": body.get("usage", {})},
+                           f"prompt {len(user_prompt)} символов")
+                _llm_cache_put(cache_key, answer)
+                return answer
+            last_err = f"{name}/{model_name}: {resp.status_code} {resp.text[:150]}"
+    raise RuntimeError(f"LLM-каскад: {last_err}")
 
 # === ЧАСТЬ 2: ЖИВОЙ ВЕБ-ПОИСК И СУБ-АГЕНТ ПРОГРАММИСТ (GEMINI 2.5 PRO) ===
 
@@ -884,7 +898,7 @@ def delegate_deep_task(goal: str, output_filename: str = "report.md", send_to_ph
         if use_cloud:
             report_text = _call_gemini_proxy(sys_prompt, full_prompt, 0.1)
         else:
-            report_text = ask_local_ollama(sys_prompt + nl + nl + full_prompt, "johnny-local")
+            report_text = ask_local_ollama(sys_prompt + nl + nl + full_prompt, "johnny-tuned")
         safe_name = os.path.basename(output_filename) or "report.md"
         save_res = write_workspace_file(safe_name, report_text)
         phone_res = " " + phone_send_document(safe_name, report_text, f"Отчет от Джонни: {safe_name}") if send_to_phone else ""
@@ -938,8 +952,8 @@ def phone_send_document(filename: str, content: str, caption: str = "Файл о
 # === ЛОКАЛЬНЫЙ ИИ-АГЕНТ (OLLAMA JOHNNY-LOCAL + ПОЛНАЯ ТЕЛЕМЕТРИЯ) ===
 
 @mcp.tool()
-def ask_local_ollama(prompt: str, model: str = "johnny-local") -> str:
-    """Обращается к локальной настроенной нейросети johnny-local (Ollama) с полной фиксацией хода рассуждений и скорости в ai_decisions_audit.jsonl."""
+def ask_local_ollama(prompt: str, model: str = "johnny-tuned") -> str:
+    """Обращается к локальной настроенной нейросети johnny-tuned (Ollama) с полной фиксацией хода рассуждений и скорости в ai_decisions_audit.jsonl."""
     import time
     url = "http://" + "127.0.0" + ".1:11434/api/chat"
     t0 = time.time()
@@ -969,11 +983,11 @@ def ask_local_ollama(prompt: str, model: str = "johnny-local") -> str:
 
 @mcp.tool()
 def compare_ai_brains(task_prompt: str, send_to_phone: bool = False, use_cloud: bool = False) -> str:
-    """Прогоняет задачу через локальную Ollama (johnny-local). Облачный ProxyAPI (DeepSeek) подключается только при use_cloud=True (экономия токенов по умолчанию)."""
+    """Прогоняет задачу через локальную Ollama (johnny-tuned). Облачный ProxyAPI (DeepSeek) подключается только при use_cloud=True (экономия токенов по умолчанию)."""
     import time
     nl = chr(10)
     t_loc = time.time()
-    loc_ans = ask_local_ollama(task_prompt, "johnny-local")
+    loc_ans = ask_local_ollama(task_prompt, "johnny-tuned")
     dt_loc = round(time.time() - t_loc, 2)
 
     if use_cloud:
@@ -991,7 +1005,7 @@ def compare_ai_brains(task_prompt: str, send_to_phone: bool = False, use_cloud: 
     report = (
         f"# Сравнительный анализ ИИ-решений{nl}"
         f"**Задача:** {task_prompt}{nl}{nl}"
-        f"## 1. Локальный модуль Ollama (`johnny-local`) — {dt_loc} сек.{nl}{loc_ans}{nl}{nl}"
+        f"## 1. Локальный модуль Ollama (`johnny-tuned`) — {dt_loc} сек.{nl}{loc_ans}{nl}{nl}"
         f"---{nl}{nl}"
         f"## 2. Облачный модуль ProxyAPI (`deepseek-chat`) — {dt_cld} сек.{nl}{cld_ans}{nl}"
     )
@@ -1212,6 +1226,32 @@ def _speak_offline_windows_sapi(text: str) -> str:
     ps_tts = f'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate = 1; $s.Speak("{clean_txt}");'
     r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_tts], capture_output=True, text=True, timeout=30)
     return "Озвучено локальным голосовым синтезатором ПК." if r.returncode == 0 else f"Ошибка SAPI: {r.stderr.strip()}"
+
+@mcp.tool()
+def sbge_query(prompt: str, prefer_local: bool = True) -> str:
+    """Запускает каскад ИТ-СБГЭ: локальный генератор Ollama -> Ввод1 DeepSeek -> АВР -> Ввод2 GPT-4o-mini -> ДГУ Ollama.
+    prefer_local=True (по умолчанию) — сначала локальная Ollama (экономия токенов)."""
+    try:
+        import failover_power_grid as fg
+        result = fg.execute_with_avr(prompt, prefer_local=prefer_local)
+        res = f"[{result['line']}] ({result['ms']} мс): {result['answer'][:500]}"
+        _log_event("sbge_query", {"prefer_local": prefer_local, "line": result['line']}, res)
+        return res
+    except Exception as e:
+        res = f"СБГЭ ошибка: {str(e)[:200]}"
+        _log_event("sbge_query_error", {"err": str(e)}, res)
+        return res
+
+@mcp.tool()
+def sbge_telemetry() -> str:
+    """Возвращает статус всех вводов СБГЭ: Ввод1/Ввод2 (ProxyAPI), ИБП (буфер задач), ДГУ (Ollama johnny-tuned)."""
+    try:
+        import failover_power_grid as fg
+        status = fg.get_sbge_telemetry()
+        _log_event("sbge_telemetry", {}, status[:200])
+        return status
+    except Exception as e:
+        return f"СБГЭ телеметрия ошибка: {str(e)[:200]}"
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")

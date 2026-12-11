@@ -42,7 +42,7 @@ def analyze_latest(question: str = "Сделай подробный технич
         with open(target, "rb") as img_f:
             b64_img = base64.b64encode(img_f.read()).decode("ascii")
         mime = "image/png" if ext == ".png" else "image/jpeg"
-        url = "https://" + "api.proxyapi" + ".ru/v1/chat/completions"
+        url = os.getenv("LLM_BASE_URL", "").strip() or "https://api.proxyapi.ru/v1/chat/completions"
         resp = requests.post(
             url,
             headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},

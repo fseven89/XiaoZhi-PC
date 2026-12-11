@@ -22,14 +22,34 @@ if _sys_pw.executable.lower().endswith("pythonw.exe"):
         pass
 # === END pythonw redirect ===
 
-# === XIAOZHI ARMOR: FILE-LOCK v9 (atomic + retry + fsync) ===
+# === XIAOZHI ARMOR: NAMED MUTEX v10 (08.12: заменён file-lock на именованный мютекс Windows) ===
+# Причина: file-lock v9 давал ложные «stale lock» (wmic удалён из 24H2, PowerShell-проверка ненадёжна)
+# → два сторожа одновременно. Именованный мютекс атомарен на уровне ОС и не зависит от PID-проверок.
 import os as _os, sys as _sys, time as _time, ctypes as _ct
 from pathlib import Path as _Path
 
 _MY_PID = _os.getpid()
-_LOCK_PATH = _Path(r"C:\XiaoZhi-PC\logs\watchdog.lock")
 _GUARD_LOG = _Path(r"C:\XiaoZhi-PC\logs\watchdog_guard.log")
-_LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+_GUARD_LOG.parent.mkdir(parents=True, exist_ok=True)
+
+# Именованный мютекс: Local\ — в рамках сессии пользователя.
+# 08.12: Global\ требует привилегию SeCreateGlobalPrivilege (у обычного процесса её нет →
+# CreateMutexW возвращает NULL с ошибкой 5, проверка 183 не срабатывает → дубли).
+_KERNEL32 = _ct.windll.kernel32
+_MUTEX = _KERNEL32.CreateMutexW(None, False, "Local\\XiaoZhi_Johnny_Watchdog_Mutex")
+if not _MUTEX or _KERNEL32.GetLastError() == 183:  # NULL = отказ; 183 = уже существует
+    try:
+        with open(_GUARD_LOG, "a", encoding="utf-8") as _gf:
+            _gf.write("[pid=" + str(_MY_PID) + " t=" + str(int(_time.time())) + "] DENIED: named mutex exists\n")
+    except Exception:
+        pass
+    _os._exit(0)
+try:
+    with open(_GUARD_LOG, "a", encoding="utf-8") as _gf:
+        _gf.write("[pid=" + str(_MY_PID) + " t=" + str(int(_time.time())) + "] ACQUIRED: named mutex\n")
+except Exception:
+    pass
+# === END NAMED MUTEX ===
 
 def _glog(msg):
     try:
@@ -37,85 +57,7 @@ def _glog(msg):
             f.write("[pid=" + str(_MY_PID) + " t=" + str(int(_time.time())) + "] " + str(msg) + "\n")
     except Exception:
         pass
-
-def _pid_alive(pid):
-    """P0.9: проверяем не только жив ли PID, но и что это именно bridge_watchdog.
-    Проблема 06.12: PID переиспользован системой, _pid_alive считал чужой процесс живым сторожем."""
-    if pid <= 0 or pid == _MY_PID:
-        return False
-    try:
-        h = _ct.windll.kernel32.OpenProcess(0x1000, False, pid)
-        if h:
-            _ct.windll.kernel32.CloseHandle(h)
-            # P0.9: проверяем командную строку процесса — должен быть bridge_watchdog
-            try:
-                import subprocess
-                result = subprocess.run(
-                    ["wmic", "process", "where", f"ProcessId={pid}", "get", "CommandLine", "/value"],
-                    capture_output=True, text=True, timeout=5, encoding="utf-8", errors="replace"
-                )
-                cmdline = result.stdout.lower()
-                if "bridge_watchdog" in cmdline or "pythonw" in cmdline:
-                    return True
-                # PID жив, но это не сторож — считаем лок устаревшим
-                _glog("PID=" + str(pid) + " alive but NOT watchdog: " + cmdline[:100])
-                return False
-            except Exception:
-                # wmic недоступен — fallback на старое поведение (проверяем только жив ли PID)
-                return True
-    except Exception:
-        pass
-    return False
-
-def _read_pid_retry(path, max_wait_ms=500):
-    """Read PID; retry if file is empty (being written right now)."""
-    tries = max(1, max_wait_ms // 50)
-    for _ in range(tries):
-        try:
-            s = path.read_text(encoding="utf-8").strip()
-            if s:
-                try:
-                    return int(s)
-                except ValueError:
-                    return 0
-        except FileNotFoundError:
-            return 0
-        except OSError:
-            pass
-        _time.sleep(0.05)
-    return 0
-
-def _try_acquire():
-    """Try atomic create. Return True if we own lock."""
-    for attempt in (1, 2, 3):
-        try:
-            fd = _os.open(str(_LOCK_PATH), _os.O_CREAT | _os.O_EXCL | _os.O_WRONLY)
-            _os.write(fd, str(_MY_PID).encode())
-            _os.fsync(fd)
-            _os.close(fd)
-            _glog("ACQUIRED on attempt " + str(attempt))
-            return True
-        except FileExistsError:
-            old_pid = _read_pid_retry(_LOCK_PATH, 500)
-            if _pid_alive(old_pid):
-                _glog("DENIED: pid=" + str(old_pid) + " alive")
-                return False
-            # Stale — try to remove
-            _glog("stale lock pid=" + str(old_pid) + " (attempt " + str(attempt) + "), removing")
-            try:
-                _LOCK_PATH.unlink()
-            except OSError:
-                pass
-            _time.sleep(0.1)
-        except OSError as e:
-            _glog("O_EXCL failed: " + str(e))
-            _time.sleep(0.1)
-    _glog("FAILED 3 attempts")
-    return False
-
-if not _try_acquire():
-    _os._exit(0)
-# === END KERNEL ATOMIC LOCK ===
+# === END FILE-LOCK v9 (удалён 08.12: заменён именованным мютексом v10 выше) ===
 
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
 import os, sys, time, subprocess, datetime, ctypes, shutil
@@ -125,6 +67,7 @@ PYTHON_EXE = os.path.join(BASE_DIR, "venv", "Scripts", "python.exe")  # v7: pyth
 PIPE_SCRIPT = os.path.join(BASE_DIR, "mcp_pipe.py")
 SERIAL_SCRIPT = os.path.join(BASE_DIR, "esp32_serial_logger.py")
 INBOX_SCRIPT = os.path.join(BASE_DIR, "ntfy_inbox_listener.py")
+LOCAL_VOICE_SCRIPT = os.path.join(BASE_DIR, "local_voice_server.py")  # СБГЭ вариант A: локальный голосовой сервер :8091
 
 mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\XiaoZhi_Johnny_Watchdog_Lock")
 if ctypes.windll.kernel32.GetLastError() == 183:
@@ -179,6 +122,54 @@ def send_cloud_heartbeat():
             _log("Пульс не принят облаком:", resp.status_code, resp.text[:80])
     except Exception as e:
         _log("Пульс не ушёл:", repr(e))
+
+
+# === СБГЭ МОНИТОРИНГ: проверка живости xiaozhi.me ===
+CLOUD_DOWN_THRESHOLD = 3  # после 3 подряд неудачных проверок — тревога
+_cloud_fail_count = 0
+_cloud_down_alerted = False
+
+def check_xiaozhi_cloud():
+    """Проверяет доступность api.xiaozhi.me. При падении — будит Ollama и шлёт тревогу."""
+    global _cloud_fail_count, _cloud_down_alerted
+    import urllib.request, urllib.error
+    try:
+        # TCP+TLS до api.xiaozhi.me: любой HTTP-ответ (включая 404) = сервер жив
+        with urllib.request.urlopen("https://api.xiaozhi.me", timeout=5) as resp:
+            pass
+    except urllib.error.HTTPError:
+        # 4xx/5xx — сервер ответил, значит жив (HTTPError перехватывается ПЕРЕД Exception)
+        pass
+    except Exception:
+        # сетевая ошибка / таймаут — сервер не ответил
+        _cloud_fail_count += 1
+        _log(f"xiaozhi.me недоступен ({_cloud_fail_count}/{CLOUD_DOWN_THRESHOLD})")
+        if _cloud_fail_count >= CLOUD_DOWN_THRESHOLD and not _cloud_down_alerted:
+            _log("КРИТИЧНО: xiaozhi.me не отвечает — перехожу на локальный контур")
+            ensure_ollama_running()
+            _send_cloud_down_alert()
+            _cloud_down_alerted = True
+        return False
+    else:
+        if _cloud_fail_count > 0:
+            _log("xiaozhi.me снова доступен")
+        _cloud_fail_count = 0
+        _cloud_down_alerted = False
+        return True
+
+
+def _send_cloud_down_alert():
+    """Шлёт тревогу на телефон: облако легло, Джонни на локальном."""
+    try:
+        sys.path.insert(0, BASE_DIR)
+        import pc_agent
+        ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        pc_agent.phone_send_ntfy(
+            f"[{ts}] ⚠️ xiaozhi.me НЕ ОТВЕЧАЕТ. Джонни переключён на локальный контур (Ollama johnny-tuned).",
+            attach_screenshot=False
+        )
+    except Exception as e:
+        _log("Не удалось отправить тревогу:", repr(e))
 
 
 def notify_startup():
@@ -439,8 +430,34 @@ def ensure_docker_containers():
 # =============================== конец блока v2 =========================================
 
 
+def ensure_local_voice_server():
+    """Проверяет доступность локального голосового сервера (:8091) и поднимает его при падении."""
+    try:
+        import urllib.request
+        with urllib.request.urlopen("http://localhost:8091/status", timeout=2) as resp:
+            if resp.status == 200:
+                return
+    except Exception:
+        pass
+    
+    if os.path.exists(LOCAL_VOICE_SCRIPT):
+        try:
+            creation_flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+            subprocess.Popen(
+                [PYTHON_EXE, LOCAL_VOICE_SCRIPT],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=creation_flags,
+                cwd=BASE_DIR
+            )
+            _log("Локальный голосовой сервер запущен (:8091)")
+        except Exception as e:
+            _log("Не удалось запустить локальный голосовой сервер:", repr(e))
+
+
 def main():
     ensure_ollama_running()
+    ensure_local_voice_server()  # СБГЭ вариант A: локальный голосовой сервер
     start_background_ota_server()
     ensure_docker_containers()
     notify_startup()
@@ -452,6 +469,8 @@ def main():
     while True:
         loop_count += 1
         ensure_ollama_running()
+        ensure_local_voice_server()  # СБГЭ вариант A: держим локальный сервер живым
+        check_xiaozhi_cloud()  # СБГЭ: мониторинг облака
         if heartbeat_is_stale(proc_pipe, pipe_started_at):
             _log("Труба жива, но зависла (heartbeat устарел) - перезапускаю")
             try:

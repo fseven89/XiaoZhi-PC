@@ -68,6 +68,13 @@ def analyze_logs_and_learn(
     tool_stats = Counter()
 
     # Контур 1: Аудит вызовов MCP-инструментов
+    # P0.10: фильтр мусора — ловим только РЕАЛЬНЫЕ ошибки инструментов, не логи Event Viewer
+    NOISE_PATTERNS = [
+        "timecreated", "providername", "eventid",  # логи Event Viewer
+        "docker :", "fatal[0000]", "decode config",  # docker логи
+        "invalid character", "looking for",  # JSON парсинг
+        "windows update", "servicing",  # Windows Update шум
+    ]
     if audit_path.exists():
         for raw in audit_path.read_text(encoding="utf-8", errors="replace").splitlines()[-350:]:
             try:
@@ -75,7 +82,11 @@ def analyze_logs_and_learn(
                 tool = rec.get("tool", "unknown")
                 res = str(rec.get("result", ""))
                 tool_stats[tool] += 1
-                if any(k in res.lower() for k in ["ошибка", "error", "сбой", "timed out", "winerror", "denied", "blocked", "разрушение"]):
+                res_lower = res.lower()
+                # P0.10: пропускаем шум (логи Event Viewer, docker internals)
+                if any(noise in res_lower for noise in NOISE_PATTERNS):
+                    continue
+                if any(k in res_lower for k in ["ошибка", "error", "сбой", "timed out", "winerror", "denied", "blocked", "разрушение"]):
                     sig = f"{tool}: {res[:90]}"
                     error_patterns[sig] += 1
             except Exception:

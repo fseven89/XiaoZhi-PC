@@ -69,7 +69,7 @@ def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Си�
             r0 = requests.post(
                 "http://" + "127.0.0" + ".1:11434/api/chat",
                 json={
-                    "model": "johnny-local",
+                    "model": "johnny-tuned",
                     "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": prompt}],
                     "stream": False,
                     "keep_alive": "24h"
@@ -81,12 +81,12 @@ def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Си�
                 ms0 = int((time.time() - t_loc) * 1000)
                 _save_ups_buffer(task_id, prompt, "DONE_LOCAL_FIRST")
                 _log_sbge("LOCAL_FIRST_OK", "GENERATOR_OLLAMA_LOCAL", "Выполнено локально (облако не задействовано)", ms0)
-                return {"line": "ЛОКАЛЬНО / Ollama johnny-local (экономия)", "ms": ms0, "answer": ans0}
+                return {"line": "ЛОКАЛЬНО / Ollama johnny-tuned (экономия)", "ms": ms0, "answer": ans0}
         except Exception as e0:
             _log_sbge("LOCAL_FIRST_FAIL", "FALLBACK_CLOUD", f"Локальный генератор недоступен: {str(e0)[:100]}", int((time.time() - t_loc) * 1000))
 
     api_key = os.getenv("LLM_API_KEY", "").strip()
-    cloud_url = "https://" + "api.proxyapi" + ".ru/v1/chat/completions"
+    cloud_url = os.getenv("LLM_BASE_URL", "").strip() or "https://api.proxyapi.ru/v1/chat/completions"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
 
     # --- ВВОД №1: Основной облачный канал (DeepSeek) ---
@@ -97,7 +97,7 @@ def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Си�
                 cloud_url,
                 headers=headers,
                 json={
-                    "model": "deepseek/deepseek-chat",
+                    "model": os.getenv("LLM_MODEL", "deepseek-flash").strip(),
                     "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": prompt}],
                     "temperature": 0.1
                 },
@@ -134,14 +134,14 @@ def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Си�
         except Exception as e2:
             _log_sbge("INPUT_2_FAIL", "STARTING_DGU_OLLAMA", f"Потеря Ввода №2: {str(e2)[:100]}", int((time.time() - t1) * 1000))
 
-    # --- ДГУ (Дизель-генератор): Автономная локальная модель Ollama (johnny-local) ---
+    # --- ДГУ (Дизель-генератор): Автономная локальная модель Ollama (johnny-tuned) ---
     t2 = time.time()
     ollama_url = "http://" + "127.0.0" + ".1:11434/api/chat"
     try:
         r3 = requests.post(
             ollama_url,
             json={
-                "model": "johnny-local",
+                "model": "johnny-tuned",
                 "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": prompt}],
                 "stream": False,
                 "keep_alive": "24h"
@@ -153,7 +153,7 @@ def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Си�
             ms = int((time.time() - t2) * 1000)
             _save_ups_buffer(task_id, prompt, "DONE_GENERATOR_OLLAMA")
             _log_sbge("DGU_ACTIVE_OK", "GENERATOR_OLLAMA_LOCAL", "Работа от автономного генератора Ollama", ms)
-            return {"line": "ДГУ / АВТОНОМНЫЙ ГЕНЕРАТОР (Ollama johnny-local)", "ms": ms, "answer": ans}
+            return {"line": "ДГУ / АВТОНОМНЫЙ ГЕНЕРАТОР (Ollama johnny-tuned)", "ms": ms, "answer": ans}
     except Exception as e3:
         _save_ups_buffer(task_id, prompt, "BLACKOUT_FAILED")
         _log_sbge("TOTAL_BLACKOUT", "NONE", f"Отказ всех вводов и ДГУ: {str(e3)[:120]}", int((time.time() - t2) * 1000))
@@ -177,8 +177,8 @@ def get_sbge_telemetry() -> str:
     # Проверка ДГУ (Ollama)
     try:
         r = requests.get("http://" + "127.0.0" + ".1:11434/api/tags", timeout=3)
-        dgu_ok = r.ok and ("johnny-local" in r.text)
-        status.append(f"• ДГУ (Локальный генератор Ollama johnny-local): {'В ГОРЯЧЕМ РЕЗЕРВЕ (Готов к пуску)' if dgu_ok else 'НЕ ГОТОВ'}")
+        dgu_ok = r.ok and ("johnny-tuned" in r.text)
+        status.append(f"• ДГУ (Локальный генератор Ollama johnny-tuned): {'В ГОРЯЧЕМ РЕЗЕРВЕ (Готов к пуску)' if dgu_ok else 'НЕ ГОТОВ'}")
     except Exception:
         status.append("• ДГУ (Локальный генератор Ollama): ОФЛАЙН")
     return "\n".join(status)

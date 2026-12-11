@@ -1,7 +1,9 @@
 # XiaoZhi-PC: Энграмма «Джонни Сильверхенда»
 
+> Статус: ✅ канон · Обновлено: 2026-12-10
+
 **Автор:** Курчицикий М.С (`fseven89`) | **Лицензия:** MIT (`LICENSE`)
-**Состояние на 2026-12-04.** Документация: [`docs/README.md`](docs/README.md) — указатель, с него начинать.
+**Состояние на 2026-12-10.** Вся документация — в [`docs/`](docs/README.md) (указатель). Начинать с [`docs/KNOWLEDGE_BASE.md`](docs/KNOWLEDGE_BASE.md) — база знаний (что/зачем/почему/как/где капать).
 
 Гибридный голосовой ассистент из трёх контуров:
 
@@ -14,7 +16,7 @@
 ```powershell
 .\tools\preflight_johnny.ps1           # предполётная проверка перед выходом (≈20 с, код 0 = готов)
 .\sync_johnny.ps1                      # pytest + рестарт контура + слепок (измерено 30–33 с)
-C:\XiaoZhi-PC\venv\Scripts\python.exe -m pytest -q    # тесты (12/12, 2,4 с)
+C:\XiaoZhi-PC\venv\Scripts\python.exe -m pytest -q    # тесты (31/31, ~5 с)
 docker ps                             # 3 контейнера
 Get-Content C:\XiaoZhi-PC\logs\esp32_live.log -Tail 30
 ```
@@ -32,7 +34,8 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 
 ## Что не работает / открыто
 
-- **Хост нестабилен:** 28 событий WHEA «memory, corrected machine check», 26 баг-чеков с 06.06, неожиданные выключения. **MemTest86 не выполнен** — до этого сборка и прошивка не запускаются.
+- **⚠️ Краши — диагноз установлен (10.12):** причина — нестабильная память Kingston Fury 3200 (`KF3200C20S4/16G` ×2). WHEA 47 «Corrected Machine Check» (Memory) продолжается с 30.11, адреса разные. MemTest86 «чистый» НЕ исключает маргинальную нестабильность под нагрузкой Hyper-V/WSL2. **Сборка и прошивка заблокированы до замены памяти.** RMA-кейс: `workspace/rma_whea_events*.csv`.
+- **Голосовой fallback готов:** локальный сервер :8091 v1.1 (STT whisper base + СБГЭ + TTS Silero), `/voice-audio` протестирован end-to-end. Патч прошивки (fallback на :8091) в коде, сборка/OTA — после стабилизации хоста.
 - Плата за сутки трижды теряла USB (в журнале логгера 1 181 неудачное открытие COM6).
 - Облачный каскад работает, но локальная модель `johnny-local` в экспертных задачах галлюцинирует.
 - Гараж (Sonoff) офлайн; очиститель и термогигрометр вне подсети.
@@ -43,14 +46,16 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 | Документ | Назначение |
 |---|---|
 | [`docs/README.md`](docs/README.md) | Указатель: порядок чтения, статус каждого документа, архив |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Карта ответственности: контуры, модули, порты, потоки, точки отказа, инварианты |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Карта ответственности: контуры, модули, порты, потоки, точки отказа, инварианты |
 | [`docs/AUDIT_2026-12-04.md`](docs/AUDIT_2026-12-04.md) | Аудит: состояние, дефекты, оценки по 10 критериям, оптимизации, план |
 | [`docs/FACT_BASE_2026-12-04.md`](docs/FACT_BASE_2026-12-04.md) | Факт-база замеров, каждый факт с источником |
-| [`DEV_RULES.md`](DEV_RULES.md) | Регламент работы |
-| [`HARDWARE_PASSPORT.md`](HARDWARE_PASSPORT.md) | Железо и распиновка |
-| [`ROADMAP.md`](ROADMAP.md) | Этапы и критерии приёмки |
-| [`CHANGELOG.md`](CHANGELOG.md) | Летопись изменений с доказательствами |
+| [`docs/DEV_RULES.md`](docs/DEV_RULES.md) | Регламент работы |
+| [`docs/HARDWARE_PASSPORT.md`](docs/HARDWARE_PASSPORT.md) | Железо и распиновка |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Этапы и критерии приёмки |
+| [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Летопись изменений с доказательствами |
 | [`docs/AI_NOTES.md`](docs/AI_NOTES.md) | Заметка для новой сессии ИИ |
+| [`docs/DOC_STANDARD.md`](docs/DOC_STANDARD.md) | Единый стандарт оформления документации |
+| [`docs/VISION_AI.md`](docs/VISION_AI.md) | Инженерное видение проекта (риски, приоритеты) |
 | [`tools/preflight_johnny.ps1`](tools/preflight_johnny.ps1) | Предполётная проверка перед выходом из дома (ключ `-Fix` поднимает контур) |
 
 ## Инварианты
@@ -62,4 +67,4 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 5. Один фоновый процесс одного типа (пять логических синглтонов).
 6. `.env` главнее сейфа; URL и латиницу голосом не произносить; пины 38, 21, 19/20, 26..37 не трогать.
 7. Отчёты ИИ — гипотеза, а не доказательство.
-8. Сборка и прошивка — только после закрытого MemTest86.
+8. Сборка и прошивка — только после закрытого MemTest86 **и стабилизации хоста (нет свежих дампов)**.

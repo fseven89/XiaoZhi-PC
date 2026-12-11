@@ -11,6 +11,8 @@
 
 # OTA Safety — reentrancy protection notes
 
+> Статус: 🟡 требует правки · Обновлено: 2026-12-10
+
 ## Architecture (who answers for what)
 
 ### `Application::UpgradeFirmware(url, version)` — application.cc
@@ -19,22 +21,22 @@
 - Delegates to `Ota::StartUpgrade()` (via `ota_->StartUpgrade`).
 - On success: `display->SetChatMessage("system", ...)` -> `vTaskDelay(1000)` -> `Reboot()`.
 - On failure: **must** reset `kDeviceStateUpgrading` back to `kDeviceStateIdle`.
-- **Added:** `std::atomic<bool> ota_in_progress_` — check/set at entry, reset on error.
+- **⏳ Запланировано (патч `tools/patch_stage2_firmware.py`, правка 2):** `std::atomic<bool> ota_in_progress_` — check/set at entry, reset on error.
 
 ### `Application::CheckNewVersion()` — application.cc ~ lines 520-540
 - Automatic loop in `Run()` after network connect.
 - Checks `ota_->HasNewVersion()` — if true, calls `UpgradeFirmware()`.
-- **Added:** checks `!ota_in_progress_` before calling (skips if OTA already running).
+- **⏳ Запланировано (патч `tools/patch_stage2_firmware.py`, правка 2):** checks `!ota_in_progress_` before calling (skips if OTA already running).
 
 ### MCP-tool `self.upgrade_firmware(url)` — mcp_server.cc ~ line 178
 - Called by LLM via WebSocket (user says "update firmware by URL").
 - Validates URL starts with `http://192.168.`.
 - Schedules `app.UpgradeFirmware(url)` via `app.Schedule()`.
-- **Added:** checks `ota_in_progress_` before Schedule, returns error if busy.
+- **⏳ Запланировано (патч `tools/patch_stage2_firmware.py`, правка 2):** checks `ota_in_progress_` before Schedule, returns error if busy.
 
 ### MCP-tool `self.upgrade_firmware_local` — mcp_server.cc ~ line 198
 - Same, fixed URL `http://192.168.0.6:8090/xiaozhi.bin`.
-- **Added:** same `ota_in_progress_` check.
+- **⏳ Запланировано (патч `tools/patch_stage2_firmware.py`, правка 2):** same `ota_in_progress_` check.
 
 ### `Ota::Upgrade(firmware_url, callback)` — ota.cc ~ line 303
 - Static method, performs HTTP download + flash write.
@@ -53,7 +55,7 @@
 4. Second `UpgradeFirmware` call entered `kDeviceStateUpgrading` (first already set it) and either hung or corrupted OTA.
 5. `Ota::Upgrade` has no reentrancy protection — HTTP stack could crash.
 
-## What was added
+## What is planned (⏳, не сделано)
 1. `std::atomic<bool> ota_in_progress_{false}` in `application.h` private section.
 2. `UpgradeFirmware` — `if (ota_in_progress_.exchange(true)) return false;` at entry; `ota_in_progress_ = false` on every return (except successful reboot).
 3. `CheckNewVersion` — `if (ota_in_progress_) continue;` before call.

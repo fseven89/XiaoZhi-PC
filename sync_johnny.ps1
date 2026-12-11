@@ -8,6 +8,9 @@ $root = "C:\XiaoZhi-PC"
 $py = "$root\venv\Scripts\python.exe"
 $pytest = "$root\venv\Scripts\pytest.exe"
 $pythonw = "$root\venv\Scripts\pythonw.exe"
+# 08.12: вариант B — pythonw форкается (даёт дублей сторожей). Сторож запускаем
+# через python.exe с CREATE_NO_WINDOW (0x08000000) — без окна и без форка.
+$pythonNoWin = "$root\venv\Scripts\python.exe"
 
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "  ЕДИНАЯ СИНХРОНИЗАЦИЯ ПРОЕКТА XIAOZHI-PC (JOHNNY v5)" -ForegroundColor Cyan
@@ -45,7 +48,7 @@ try {
     $startedViaTask = $false
 }
 if (-not $startedViaTask) {
-    Start-Process -FilePath $pythonw -ArgumentList "$root\bridge_watchdog.py" -WorkingDirectory $root
+    Start-Process -FilePath $pythonNoWin -ArgumentList "$root\bridge_watchdog.py" -WorkingDirectory $root -WindowStyle Hidden
      Write-Host "[!] Задача планировщика отключена - сторож запущен напрямую." -ForegroundColor Yellow
 }
 Write-Host "[OK] Сторож перезапущен (OTA :8090)." -ForegroundColor Green

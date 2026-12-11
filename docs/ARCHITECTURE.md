@@ -1,8 +1,10 @@
 # Полная архитектура XiaoZhi-PC — карта ответственности
 
+> Статус: ✅ канон · Обновлено: 2026-12-10
+
 **Версия документа:** 2026-12-04 (первая редакция, собрана по замерам и чтению кода).
 **Метод:** только измерения и чтение исходников. Все числа имеют источник; числа из отчётов ИИ не использованы.
-**Спутники:** `docs/FACT_BASE_2026-12-04.md` (факт-база замеров), `docs/AUDIT_2026-12-04.md` (аудит и оценки), `docs/AI_NOTES.md` (живой контекст).
+**Спутники:** `FACT_BASE_2026-12-04.md` (факт-база замеров), `AUDIT_2026-12-04.md` (аудит и оценки), `AI_NOTES.md` (живой контекст).
 
 ---
 
@@ -12,7 +14,7 @@
 |---|---|---|
 | **1. Терминал** | ESP32-S3 N16R8, плата COOLKIT_XZ_02, профиль `nologo/xingzhi-cube-1.54tft-wifi` | ST7789 240×240, I2S Simplex, COM6, прошивка ESP-IDF v6.0.3, 15 MCP-инструментов |
 | **2. Облако** | `api.xiaozhi.me` (ASR+LLM+TTS), Telegram-бот, ntfy.sh, Cloudflare Worker `blue-pond-f7d4` + KV + cron | Живёт без ПК; сторож пульса и тревоги |
-| **3. ПК-узел** | `C:\XiaoZhi-PC`: сторож, мост MCP, агент (40 тулов), Ollama, Docker (HA, TTS) | Даёт агенту руки: файлы, ОС, дом, телефон |
+| **3. ПК-узел** | `C:\XiaoZhi-PC`: сторож, мост MCP, агент (42 тула), Ollama, Docker (HA, TTS) | Даёт агенту руки: файлы, ОС, дом, телефон |
 
 Поток данных по кругу: голос → ASR/LLM в облаке → облако вызывает инструменты по MCP через `mcp_pipe` → агент на ПК исполняет → результат обратно в облако → TTS → динамик терминала.
 
@@ -24,7 +26,7 @@
 |---|---|---|---|
 | `bridge_watchdog.py` | Супервизор: держит мост, логгер и инбокс; OTA-сервер :8090; автоподъём Docker и Ollama; пульс в облако | цикл 15 с, heartbeat 4 с, stale 180 с, docker каждые 5 мин | Перезапускает трубу; если Docker не поднялся — пишет в `logs/bridge_watchdog.log` |
 | `mcp_pipe.py` | Труба WSS↔stdio: JSON-RPC облака в агент и обратно, health-пинг, реконнект | реконнект 5 с, ws.send 20 с, ping 30/15 с | Переподключение; heartbeat прекращается → облако шлёт тревогу |
-| `pc_agent.py` | 40 MCP-инструментов: ОС, Docker, HA, файлы, телефон, ИИ-каскад, аналитика, зрение | `BASE_DIR`, whitelist PowerShell, `_create_auto_backup` (хранит 5 архивов) | Инструмент возвращает текст ошибки; запись в `logs/johnny_audit.jsonl` |
+| `pc_agent.py` | 42 MCP-инструмента: ОС, Docker, HA, файлы, телефон, ИИ-каскад, аналитика, зрение | `BASE_DIR`, whitelist PowerShell, `_create_auto_backup` (хранит 5 архивов) | Инструмент возвращает текст ошибки; запись в `logs/johnny_audit.jsonl` |
 | `redline_guard.py` | Точка невозврата (12 критических путей, 7 деструктивных шаблонов) + DLP (5 шаблонов секретов) | TTL кода 90 с | Блокирует команду, выдаёт 4-значный код |
 | `dpapi_vault.py` | Шифрование секретов в `vault.dpapi` (DPAPI CurrentUser) | 17 ключей | `.env` главнее сейфа; сейф только дополняет пропущенное |
 | `failover_power_grid.py` | ИТ-СБГЭ: Ввод1 DeepSeek → АВР → Ввод2 GPT-4o-mini → буфер ИБП → ДГУ Ollama | таймауты 25/25/180 с, `keep_alive=24h` | Пишет `logs/sbge_failover_audit.jsonl` и `ups_task_buffer.json` |
@@ -74,6 +76,8 @@
 | 8787 | Wi-Fi upload / Vision inbox | `ntfy_inbox_listener.py` | работает |
 | 11434 | Ollama (`johnny-local`, `llama3.1:8b`) | `bridge_watchdog.py` при необходимости | работает |
 | 8765 | `cloud_sentinel.py` | — | не развёрнут |
+
+> ⚠️ **Замер 04.12 20:00:** порты были закрыты (контур не поднят). **После 20:03** (подъём контура) — все LISTEN. `FACT_BASE` фиксирует момент **до** подъёма (20:00), `ARCHITECTURE` — **после** (20:03). **Замер 11.12:** 8090, 8010, 8787, 11434 — LISTEN, 8123 — LISTEN (несколько соединений).
 
 Внешние: Worker `https://blue-pond-f7d4.justmiker.workers.dev` (Telegram-прокси, `/sbge-heartbeat`, `/sbge-status`, cron `*​/1 * * * *`), `ntfy.sh`, `api.xiaozhi.me` (WSS), `api.proxyapi.ru` (каскад), Tailscale (узел `laptop-lr33e6js`).
 
@@ -133,8 +137,9 @@
 | Пины | `boards/nologo/xingzhi-cube-1.54tft-wifi/config.h` |
 | Конфигурация сборки | `sdkconfig.docker` |
 | Разметка флеша | `partitions/v2/16m.csv` (полностью заполняет 16 МБ) |
-| Состав тулов ПК | `pc_agent.py` (40 декораторов `@mcp.tool()`) |
+| Состав тулов ПК | `pc_agent.py` (42 декоратора `@mcp.tool()`) |
 | Состав тулов платы | `mcp_server.cc` + `johnny_hud.h` (зарегистрировано 15) |
 | Состояние облака | `GET /sbge-status` с токеном |
-| Актуальные факты проекта | `docs/FACT_BASE_2026-12-04.md` |
+| Актуальные факты проекта | `FACT_BASE_2026-12-04.md` |
 | Правила работы | `DEV_RULES.md` |
+

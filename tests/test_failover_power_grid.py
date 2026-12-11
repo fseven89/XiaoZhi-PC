@@ -49,7 +49,7 @@ def _boom(url, **kw):
 # --- 1. Локальный генератор первым (экономия токенов) ---
 def test_local_first_ok(monkeypatch):
     monkeypatch.setattr(fg.requests, "post", _local_ok)
-    r = fg.execute_with_avr("привет")
+    r = fg.execute_with_avr("привет", prefer_local=True)
     assert "ЛОКАЛЬНО" in r["line"]
     assert r["answer"] == "ответ локально"
 
@@ -62,6 +62,9 @@ def test_local_skipped_when_prefer_local_false(monkeypatch):
         return _cloud_ok(url, **kw)
 
     monkeypatch.setattr(fg.requests, "post", post)
+    monkeypatch.setenv("LLM_API_KEY", "test_key")
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.proxyapi.ru/openai/v1/chat/completions")
+    monkeypatch.setattr(fg.requests, "post", post)
     r = fg.execute_with_avr("привет", prefer_local=False)
     assert "ВВОД №1" in r["line"]
     assert not any("11434" in u for u in calls)
@@ -69,6 +72,9 @@ def test_local_skipped_when_prefer_local_false(monkeypatch):
 
 # --- 2. АВР: Ввод №1 упал -> Ввод №2 ---
 def test_avr_failover_to_input2(monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "deepseek/deepseek-chat")
+    monkeypatch.setenv("LLM_API_KEY", "test_key")
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.proxyapi.ru/openai/v1/chat/completions")
     def post(url, **kw):
         if "11434" in url:
             raise ConnectionError("ollama down")
@@ -77,7 +83,10 @@ def test_avr_failover_to_input2(monkeypatch):
         return FakeResp(payload={"choices": [{"message": {"content": "gpt"}}]})
 
     monkeypatch.setattr(fg.requests, "post", post)
-    r = fg.execute_with_avr("привет")
+    monkeypatch.setenv("LLM_API_KEY", "test_key")
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.proxyapi.ru/openai/v1/chat/completions")
+    monkeypatch.setattr(fg.requests, "post", post)
+    r = fg.execute_with_avr("привет", prefer_local=False)
     assert "ВВОД №2" in r["line"]
     assert r["answer"] == "gpt"
 
@@ -85,7 +94,7 @@ def test_avr_failover_to_input2(monkeypatch):
 # --- 3. Полный блэкаут: все вводы и ДГУ легли ---
 def test_total_blackout(monkeypatch):
     monkeypatch.setattr(fg.requests, "post", _boom)
-    r = fg.execute_with_avr("привет")
+    r = fg.execute_with_avr("привет", prefer_local=False)
     assert "АВАРИЯ" in r["line"]
     assert "Критический отказ" in r["answer"]
 

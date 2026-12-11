@@ -821,3 +821,16 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 **Проверка:** `lint_docs.ps1` → exit 0, 0 ошибок. BOM — False для всех 5 файлов.
 
 **Следующий шаг:** проверить `ARCHITECTURE.md`, `HARDWARE_PASSPORT.md`, `README.md` на фактические расхождения (`lint_docs` не ловит факты).
+#### ✅ Итог 11.12.2026 — 6 фиксов кода + P1.9
+
+**Сделано (6 фиксов + 3.1):**
+- `failover_power_grid.py`: `keep_alive=24h` → `5m` (3 места).
+- `mcp_pipe.py`: ротация `pc_agent.err.log` (5 МБ, 3 архива).
+- `pc_agent.py`: `_create_auto_backup` пропускает `build*`, `*.zip`, `*.bin`, `*.elf`, `*.map`, `*.a`, `*.o` (P1.9).
+- `tests/conftest.py`: изолирован `_LLM_CACHE_FILE`.
+- `bridge_watchdog.py`: удалён дублирующий мютекс v9.
+- `esp32_serial_logger.py`: ротация `esp32_serial_logger.log` (5 МБ, 3 архива).
+
+**Проверка:** `pytest` → 31/31. `lint_docs.ps1` → exit 0.
+
+**Следующий шаг:** `git push origin main` (5+ коммитов), `CHANGELOG` — обновлён, `AI_NOTES` — этот раздел.

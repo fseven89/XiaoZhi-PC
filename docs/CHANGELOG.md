@@ -16,6 +16,25 @@
 
 > РЎС‚Р°С‚СѓСЃ: вњ… РєР°РЅРѕРЅ В· РћР±РЅРѕРІР»РµРЅРѕ: 2026-12-10
 
+## [2026-12-11] — 6 фиксов кода (P1.9, P1.3, правило 22, 7, 18)
+
+### Fixed
+- `failover_power_grid.py`: `keep_alive=24h` → `5m` (правило 22, 3 места).
+- `mcp_pipe.py`: ротация `pc_agent.err.log` (5 МБ, 3 архива, правило 18).
+- `pc_agent.py`: `_create_auto_backup` пропускает `build*`, `*.zip`, `*.bin`, `*.elf`, `*.map`, `*.a`, `*.o` (P1.9).
+- `tests/conftest.py`: изолирован `_LLM_CACHE_FILE` (правило 20).
+- `bridge_watchdog.py`: удалён дублирующий мютекс v9 (`Local\XiaoZhi_Johnny_Watchdog_Lock`, правило 7).
+- `esp32_serial_logger.py`: ротация `esp32_serial_logger.log` (5 МБ, 3 архива, правило 18).
+
+### Changed
+- `DEV_RULES.md`: v7 — 3a, 3b, 16a, 20a, 28, 29, 30 (PowerShell 5.1 + документация).
+- `ARCHITECTURE.md`: 42 тула (было 40).
+- `FACT_BASE`: 42 декоратора, Kingston нестабильна, `build_johnny_fw.ps1` — рабочий скрипт, порты после 20:03.
+
+### Проверка
+- `pytest` → 31/31.
+- `lint_docs.ps1` → exit 0.
+
 ## [2026-12-06] вЂ” Р›РµС‡РµРЅРёРµ С…РѕСЃС‚Р°: Docker РЅРµ РјРѕСЂРіР°РµС‚, РґР°РјРїС‹ Рё Р°РІС‚РѕРїРµСЂРµР·Р°РіСЂСѓР·РєР°, СЃРєСЂРёРїС‚ РіРёРіРёРµРЅС‹
 
 ### РќР°Р№РґРµРЅРѕ

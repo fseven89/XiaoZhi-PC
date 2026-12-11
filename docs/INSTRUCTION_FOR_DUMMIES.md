@@ -219,6 +219,7 @@ Get-Content C:\XiaoZhi-PC\logs\esp32_live.log -Tail 30
 | `AUDIT_2026-12-04.md` | Аудит безопасности |
 | `VOICE_TEST_SCENARIO.md` | Сценарий голосового теста |
 | `OTA_SAFETY_NOTES.md` | Заметки по безопасности OTA |
+| `AI_NOTES_ARCHIVE.md` | История 05.12–10.12 (📦 архив) |
 | `docs/archive/` | Старые документы (история) |
 
 ### 10.2 Скрипты и код (что запускается)

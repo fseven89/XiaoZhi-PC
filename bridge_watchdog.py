@@ -69,9 +69,7 @@ SERIAL_SCRIPT = os.path.join(BASE_DIR, "esp32_serial_logger.py")
 INBOX_SCRIPT = os.path.join(BASE_DIR, "ntfy_inbox_listener.py")
 LOCAL_VOICE_SCRIPT = os.path.join(BASE_DIR, "local_voice_server.py")  # СБГЭ вариант A: локальный голосовой сервер :8091
 
-mutex = ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\XiaoZhi_Johnny_Watchdog_Lock")
-if ctypes.windll.kernel32.GetLastError() == 183:
-    sys.exit(0)
+# [v9 mutex удалён 11.12.2026: дублировал v10 Local\\XiaoZhi_Johnny_Watchdog_Mutex]
 
 
 def ensure_ollama_running():

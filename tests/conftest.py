@@ -26,3 +26,4 @@ def _isolate_prod_paths(tmp_path, monkeypatch):
     monkeypatch.setattr(pc_agent, "STATE_FILE", str(tmp_path / "state.json"), raising=False)
     monkeypatch.setattr(pc_agent, "AUDIT_FILE", str(tmp_path / "johnny_audit.jsonl"), raising=False)
     monkeypatch.setattr(pc_agent, "AI_AUDIT_FILE", str(tmp_path / "ai_decisions_audit.jsonl"), raising=False)
+    monkeypatch.setattr(pc_agent, "_LLM_CACHE_FILE", str(tmp_path / "llm_cache.json"), raising=False)

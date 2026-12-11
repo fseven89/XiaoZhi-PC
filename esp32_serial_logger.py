@@ -16,6 +16,21 @@ BAUD = 115200
 MAX_BYTES = 5 * 1024 * 1024
 MUTEX_NAME = "Local\\XiaoZhi_SerialLogger_Lock"
 
+def _rotate_serial_logger_log(max_bytes=5 * 1024 * 1024, keep=3):
+    """Правило 18: ротация esp32_serial_logger.log (5 МБ, 3 архива)."""
+    try:
+        if os.path.exists(SERIAL_LOG) and os.path.getsize(SERIAL_LOG) >= max_bytes:
+            for i in range(keep - 1, 0, -1):
+                src = f"{SERIAL_LOG}.{i}"
+                if os.path.exists(src):
+                    os.replace(src, f"{SERIAL_LOG}.{i + 1}")
+            oldest = f"{SERIAL_LOG}.{keep}"
+            if os.path.exists(oldest):
+                os.remove(oldest)
+            os.replace(SERIAL_LOG, f"{SERIAL_LOG}.1")
+    except Exception:
+        pass  # best-effort: не роняем логгер
+
 def _log(msg):
     try:
         with open(LOGGER_LOG, "a", encoding="utf-8") as f:

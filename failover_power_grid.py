@@ -72,7 +72,7 @@ def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Си�
                     "model": "johnny-tuned",
                     "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": prompt}],
                     "stream": False,
-                    "keep_alive": "24h"
+                    "keep_alive": "5m"
                 },
                 timeout=180
             )
@@ -144,7 +144,7 @@ def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Си�
                 "model": "johnny-tuned",
                 "messages": [{"role": "system", "content": sys_prompt}, {"role": "user", "content": prompt}],
                 "stream": False,
-                "keep_alive": "24h"
+                "keep_alive": "5m"
             },
             timeout=180
         )

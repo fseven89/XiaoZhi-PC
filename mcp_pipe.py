@@ -39,6 +39,23 @@ _h_console.setFormatter(_fmt)
 logging.basicConfig(level=logging.INFO, handlers=[_h_file, _h_console])
 logger = logging.getLogger("XiaoZhi-MCP-Pipe")
 
+def _rotate_child_err_log(max_bytes=5 * 1024 * 1024, keep=3):
+    """Правило 18: ротация pc_agent.err.log (5 МБ, 3 архива)."""
+    try:
+        if os.path.exists(CHILD_ERR_LOG) and os.path.getsize(CHILD_ERR_LOG) >= max_bytes:
+            for i in range(keep - 1, 0, -1):
+                src = f"{CHILD_ERR_LOG}.{i}"
+                if os.path.exists(src):
+                    os.replace(src, f"{CHILD_ERR_LOG}.{i + 1}")
+            oldest = f"{CHILD_ERR_LOG}.{keep}"
+            if os.path.exists(oldest):
+                os.remove(oldest)
+            os.replace(CHILD_ERR_LOG, f"{CHILD_ERR_LOG}.1")
+    except Exception:
+        pass  # best-effort: не роняем мост
+
+
+
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
@@ -125,6 +142,7 @@ async def run_bridge(target_script: str):
             async with websockets.connect(endpoint, ping_interval=20, ping_timeout=20) as ws:
                 logger.info("[OK] Подключено к XiaoZhi. Запускаю дочерний MCP-сервер.")
                 _touch_heartbeat()
+                _rotate_child_err_log()
                 with open(CHILD_ERR_LOG, "a", encoding="utf-8") as child_err:
                     proc = await asyncio.create_subprocess_exec(
                         sys.executable, script_path,

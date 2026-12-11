@@ -211,7 +211,7 @@ def _create_auto_backup(reason: str = "auto") -> str:
             fpath = os.path.join(BASE_DIR, fname)
             if os.path.exists(fpath):
                 zf.write(fpath, arcname=fname)
-        skip_dirs = {"xiaozhi-esp32", "managed_components", "venv", "ha-config", "backups", "__pycache__"}
+        skip_dirs = {"xiaozhi-esp32", "managed_components", "venv", "ha-config", "backups", "__pycache__", "build_hw", "build_qemu", "build_qemu_arm"}
         for root, dirs, files in os.walk(WORKSPACE_DIR):
             dirs[:] = [d for d in dirs if d not in skip_dirs and not d.startswith("build")]
             for file in files:

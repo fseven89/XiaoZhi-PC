@@ -1302,6 +1302,37 @@ def docker_container_stats() -> str:
     except Exception as e:
         return f"Сбой docker stats: {str(e)[:200]}"
 
+@mcp.tool()
+def ha_set_automation(alias: str, trigger: str, action: str) -> str:
+    """Создаёт автоматизацию в Home Assistant (alias, trigger — JSON, action — JSON). Возвращает результат."""
+    import json as _json
+    ha_url = os.getenv("HA_URL", "http://127.0.0.1:8123").rstrip("/")
+    ha_token = os.getenv("HA_TOKEN", "").strip()
+    if not ha_token:
+        return "HA_TOKEN не задан."
+    try:
+        trigger_obj = _json.loads(trigger) if isinstance(trigger, str) else trigger
+        action_obj = _json.loads(action) if isinstance(action, str) else action
+    except _json.JSONDecodeError as e:
+        return f"Ошибка парсинга JSON: {e}"
+    payload = {
+        "alias": alias,
+        "trigger": trigger_obj if isinstance(trigger_obj, list) else [trigger_obj],
+        "action": action_obj if isinstance(action_obj, list) else [action_obj],
+        "mode": "single"
+    }
+    try:
+        headers = {"Authorization": f"Bearer {ha_token}", "Content-Type": "application/json"}
+        resp = requests.post(f"{ha_url}/api/config/automation/config/{alias}", headers=headers, json=payload, timeout=10)
+        if resp.ok:
+            res = f"Автоматизация '{alias}' создана."
+        else:
+            res = f"Ошибка HA: {resp.status_code} {resp.text[:150]}"
+    except Exception as e:
+        res = f"Сбой HA: {str(e)[:200]}"
+    _log_event("ha_set_automation", {"alias": alias}, res)
+    return res
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
 

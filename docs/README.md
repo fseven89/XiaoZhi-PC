@@ -7,7 +7,7 @@
 
 Гибридный голосовой ассистент из трёх контуров:
 
-1. **Терминал** — ESP32-S3 N16R8, плата COOLKIT_XZ_02 (`nologo/xingzhi-cube-1.54tft-wifi`), экран 1.54" ST7789, порт COM6. Прошивка ESP-IDF v6.0.3, `nologo` Relic HUD, 15 MCP-инструментов на плате.
+1. **Терминал** — ESP32-S3 N16R8, плата COOLKIT_XZ_02 (`nologo/xingzhi-cube-1.54tft-wifi`), экран 1.54" ST7789, порт COM6. Прошивка ESP-IDF v6.0.3, `nologo` Relic HUD, 15 MCP-инструментов на плате. **2.7.0** (12.12.2026)
 2. **Облако** — `api.xiaozhi.me` (ASR/LLM/TTS), Telegram-бот, ntfy.sh, Cloudflare Worker `blue-pond-f7d4` (пульс + тревоги, cron 1 мин).
 3. **ПК-узел** — `C:\XiaoZhi-PC`: сторож, мост MCP, агент с 40 инструментами, Ollama, Docker (Home Assistant, Silero TTS).
 

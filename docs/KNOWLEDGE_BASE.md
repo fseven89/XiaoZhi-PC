@@ -14,7 +14,7 @@
 
 Гибридный голосовой ассистент «Джонни Сильверхенда» из трёх контуров:
 **терминал** (ESP32-S3 колонка) ↔ **облако** (xiaozhi.me: распознавание, LLM, озвучка) ↔
-**ПК-узел** (C:\XiaoZhi-PC: 40 MCP-инструментов, умный дом, каскад отказов СБГЭ).
+**ПК-узел** (C:\XiaoZhi-PC: 45 MCP-инструментов, умный дом, каскад отказов СБГЭ).
 Ценность проекта — не в алгоритме, а в **связке трёх контуров** и дисциплине эксплуатации
 (регламент, диффы, бэкапы, каскад отказов). Свой кода мало (~2,6 тыс. строк Python),
 вендорного много — понимать проект = понимать стыки.
@@ -53,7 +53,7 @@
 ### 4.1 Потоки данных
 
 1. **Голос:** микрофон → AFE/MultiNet (активация «Джонни») → WSS в `api.xiaozhi.me` → LLM →
-   MCP-вызов по трубе → `pc_agent` (40 тулов) → ответ → TTS → динамик.
+   MCP-вызов по трубе → `pc_agent` (45 тулов) → ответ → TTS → динамик.
 2. **OTA:** голос «обнови прошивку» → `self.upgrade_firmware_local` (URL хардкод :8090) →
    `Application::UpgradeFirmware` → `Ota::Upgrade` (GET, блоки 4 КБ) → `set_boot_partition` → перезагрузка.
 3. **Тревога:** сторож POST `/sbge-heartbeat` (секрет из .env) → KV `last_ping` → cron 1 мин →
@@ -70,7 +70,7 @@
 | 8010 | Silero TTS v4_ru | Docker | работает |
 | 8123 | Home Assistant | Docker | работает (19 сущностей после чистки 07.12) |
 | 8787 | Wi-Fi upload / Vision inbox | `ntfy_inbox_listener.py` | работает |
-| 11434 | Ollama (`johnny-local`, `llama3.1:8b`) | `bridge_watchdog.py` | работает |
+| 11434 | Ollama (`johnny-tuned`, `llama3.1:8b`) | `bridge_watchdog.py` | работает |
 | 8765 | `cloud_sentinel.py` | — | **не развёрнут** (дубль Worker, судьба не решена) |
 
 ### 4.3 Внешние зависимости
@@ -85,7 +85,7 @@
 
 Полная таблица — `ARCHITECTURE.md` раздел 3; «для чайников» — `INSTRUCTION_FOR_DUMMIES.md` 7.1.
 Ключевые: `application.cc` (мозг), `protocols/websocket_protocol.cc` (телефон),
-`audio/wake_words/custom_wake_word.cc` (уши, порог 0.45), `display/lcd_display.cc` (лицо),
+`audio/wake_words/custom_wake_word.cc` (уши, порог из конфига), `display/lcd_display.cc` (лицо),
 `boards/nologo/xingzhi-cube-1.54tft-wifi/config.h` (карта пинов — источник истины).
 
 ## 5. Состояние проекта на 10.12.2026 (сверено с реальностью)
@@ -108,8 +108,8 @@
 | 1 | **Прошивка с fallback не собрана** | патч в коде (`patch_fallback_8091.py` применён), QEMU-прогон не завершён (Docker pull завис) | `simulate_esp32_qemu.ps1` → prod-сборка → OTA |
 | 2 | **Пульс сторожа в Worker не уходит** (ReadTimeout) | известная проблема, отложена | `bridge_watchdog.py` `send_cloud_heartbeat`, лог `bridge_watchdog.log` |
 | 3 | Дубли сторожей (pythonw форкается) | мютекс работает, но гонка при одновременном форке | задача `XiaoZhi-MCP-Bridge` → python.exe + Delay (нужен админ) |
-| 4 | `ota_in_progress_` не выставляется | дефект из аудита 04.12, патч готов (`patch_stage2_firmware.py`) | `application.cc` |
-| 5 | Порог wake word 0.45 | потолок снят патчем stage2, но не применён | `custom_wake_word.cc` |
+| 4 | `ota_in_progress_` **выставляется** (2.7.0, `application.cc:1334`) | ✅ закрыто 12.12 | `application.cc` |
+| 5 | Порог wake word | ✅ потолок снят в **2.7.0** (`< 0.30f`) | `custom_wake_word.cc` |
 | 6 | Телефон `poco-f7` в Tailscale offline | включить в приложении | Tailscale app |
 | 7 | `cloud_sentinel.py` — мёртвый код | судьба не решена (P2.2) | удалить или развернуть |
 | 8 | Секреты в `_audit/report.txt` открытым текстом | не в git, не в бэкапах | удалить/зашифровать файл |
@@ -155,7 +155,7 @@ docs/archive/               — история (11 документов, зам�
 ```
 bridge_watchdog.py      — сторож: живость :8090/:8091/контейнеров, пульс в облако, дети
 mcp_pipe.py             — труба MCP: мост колонка↔pc_agent (исходящий wss к облаку)
-pc_agent.py             — MCP-агент: 40 инструментов
+pc_agent.py             — MCP-агент: 45 инструментов
 local_voice_server.py   — :8091 v1.1: /voice (текст), /voice-audio (WAV→STT→СБГЭ→TTS→WAV), /status
 failover_power_grid.py  — каскад СБГЭ: execute_with_avr
 esp32_serial_logger.py  — логгер COM6 → logs/esp32_live.log
@@ -202,8 +202,8 @@ tests/                  — pytest: 31 тест, 6 файлов, изоляци�
 
 1. **QEMU читает `sdkconfig`, сборка — `sdkconfig.docker`** — различие в AFE wake word.
 2. **`.env` главнее `vault.dpapi`** — после правки секрета нужен перезапуск процессов.
-3. **Порог wake word ограничен 0.45** в `custom_wake_word.cc` (патч stage2 снимает, не применён).
-4. **`ota_in_progress_` объявлен, но не выставляется** — защита от двойного OTA мёртвая.
+3. **Порог wake word** — потолок снят в **2.7.0** (`< 0.30f`), порог из `sdkconfig.docker:1166` = 0.45.
+4. **`ota_in_progress_` выставляется** в 2.7.0 (`application.cc:1334`), защита от двойного OTA **работает**.
 5. **Тесты изолированы** через `tests/conftest.py` — не возвращать прод-пути.
 6. **Сессия ИИ — PowerShell 7.7**, а `pc_agent.run_safe_powershell` вызывает Windows PowerShell 5.1.
 7. **`pythonw.exe` форкается** — дубли сторожей при одновременном запуске (гонка мютекса).

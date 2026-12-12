@@ -16,8 +16,8 @@ BAUD = 115200
 MAX_BYTES = 5 * 1024 * 1024
 MUTEX_NAME = "Local\\XiaoZhi_SerialLogger_Lock"
 
-def _rotate_LOGGER_LOGger_log(max_bytes=5 * 1024 * 1024, keep=3):
-    """Правило 18: ротация esp32_LOGGER_LOGger.log (5 МБ, 3 архива)."""
+def _rotate_serial_logger_log(max_bytes=5 * 1024 * 1024, keep=3):
+    """Правило 18: ротация esp32_serial_logger.log (5 МБ, 3 архива)."""
     try:
         if os.path.exists(LOGGER_LOG) and os.path.getsize(LOGGER_LOG) >= max_bytes:
             for i in range(keep - 1, 0, -1):

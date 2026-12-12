@@ -2,8 +2,8 @@
 >
 > Поиск по `xiaozhi-esp32/main/application.cc`: **ни `ota_in_progress_`, ни `exchange(` не найдены.**
 > Флаг объявлен в `application.h:152` (`std::atomic<bool> ota_in_progress_{false}`) и доступен через
-> `IsOtaInProgress()`, но **нигде не выставляется**, поэтому проверки в `mcp_server.cc:177,200`
-> всегда видят `false` — защита от повторного OTA мёртвая.
+> `IsOtaInProgress()`, **выставляется в 2.7.0** (`application.cc:1334`), поэтому проверки в `mcp_server.cc:177,200`
+> видят **реальное** состояние — защита от повторного OTA **работает** (2.7.0).
 >
 > Этот документ описывает **замысел**, а не текущее состояние. Готовый патч —
 > `tools/patch_stage2_firmware.py`, правка 2 (RAII-обёртка, выставляющая флаг).
@@ -21,22 +21,22 @@
 - Delegates to `Ota::StartUpgrade()` (via `ota_->StartUpgrade`).
 - On success: `display->SetChatMessage("system", ...)` -> `vTaskDelay(1000)` -> `Reboot()`.
 - On failure: **must** reset `kDeviceStateUpgrading` back to `kDeviceStateIdle`.
-- **⏳ Запланировано (патч `tools/patch_stage2_firmware.py`, правка 2):** `std::atomic<bool> ota_in_progress_` — check/set at entry, reset on error.
+- **✅ Сделано в 2.7.0** (патч `tools/patch_stage2_firmware.py`, правка 2): `std::atomic<bool> ota_in_progress_` — check/set at entry, reset on error.
 
 ### `Application::CheckNewVersion()` — application.cc ~ lines 520-540
 - Automatic loop in `Run()` after network connect.
 - Checks `ota_->HasNewVersion()` — if true, calls `UpgradeFirmware()`.
-- **⏳ Запланировано (патч `tools/patch_stage2_firmware.py`, правка 2):** checks `!ota_in_progress_` before calling (skips if OTA already running).
+- **✅ Сделано в 2.7.0:** checks `!ota_in_progress_` before calling (skips if OTA already running).
 
 ### MCP-tool `self.upgrade_firmware(url)` — mcp_server.cc ~ line 178
 - Called by LLM via WebSocket (user says "update firmware by URL").
 - Validates URL starts with `http://192.168.`.
 - Schedules `app.UpgradeFirmware(url)` via `app.Schedule()`.
-- **⏳ Запланировано (патч `tools/patch_stage2_firmware.py`, правка 2):** checks `ota_in_progress_` before Schedule, returns error if busy.
+- **✅ Сделано в 2.7.0:** checks `ota_in_progress_` before Schedule, returns error if busy.
 
 ### MCP-tool `self.upgrade_firmware_local` — mcp_server.cc ~ line 198
 - Same, fixed URL `http://192.168.0.6:8090/xiaozhi.bin`.
-- **⏳ Запланировано (патч `tools/patch_stage2_firmware.py`, правка 2):** same `ota_in_progress_` check.
+- **✅ Сделано в 2.7.0:** same `ota_in_progress_` check.
 
 ### `Ota::Upgrade(firmware_url, callback)` — ota.cc ~ line 303
 - Static method, performs HTTP download + flash write.
@@ -55,7 +55,7 @@
 4. Second `UpgradeFirmware` call entered `kDeviceStateUpgrading` (first already set it) and either hung or corrupted OTA.
 5. `Ota::Upgrade` has no reentrancy protection — HTTP stack could crash.
 
-## What is planned (⏳, не сделано)
+## What is done (✅, 2.7.0)
 1. `std::atomic<bool> ota_in_progress_{false}` in `application.h` private section.
 2. `UpgradeFirmware` — `if (ota_in_progress_.exchange(true)) return false;` at entry; `ota_in_progress_ = false` on every return (except successful reboot).
 3. `CheckNewVersion` — `if (ota_in_progress_) continue;` before call.

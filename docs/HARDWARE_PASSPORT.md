@@ -95,7 +95,7 @@
 | Режим Flash | quad (4 линии) задан в eFuse, 3.3 В; образ DIO 80 МГц | esptool flash-id / image-info |
 | Кварц | 40 МГц | esptool flash-id |
 | USB | нативный USB-Serial/JTAG (скорость COM не влияет) | esptool flash-id |
-| MAC | 30:ed:a0:c6:ac:94 | esptool read-mac |
+| MAC (ESP32-S3) | 30:ed:a0:c6:ac:94 | esptool read-mac (это MAC **платы**, не ноутбука; ноутбук — `4C:49:6C:4B:06:0E`) |
 | Прошивка | app 2.7.0, собрана 2026-12-12 12:32:59, ESP-IDF v6.0.3-1096-gc6c28ec4907 | esptool image-info |
 | Образ | 2 796 000 Б, checksum valid, validation hash valid | esptool image-info |
 | Партиции | ota_0 @0x20000 0x3f0000; ota_1 0x3f0000; assets @0x800000 8 МБ (занято 5,15 МБ) | partitions/v2/16m.csv |

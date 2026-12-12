@@ -44,4 +44,4 @@
 - docs/AI_NOTES.md — раздел 7.2 (заикание, UDP).
 - docs/ROADMAP.md — P2.11.
 - pc_agent.py — _call_gemini_proxy (DeepSeek, GPT-4o-mini).
-- ailover_power_grid.py — execute_with_avr (Ollama).
+- failover_power_grid.py — execute_with_avr (Ollama).

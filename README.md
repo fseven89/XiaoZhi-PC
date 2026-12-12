@@ -55,7 +55,8 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 | [`docs/CHANGELOG.md`](docs/CHANGELOG.md) | Летопись изменений с доказательствами |
 | [`docs/AI_NOTES.md`](docs/AI_NOTES.md) | Заметка для новой сессии ИИ |
 | [`docs/DOC_STANDARD.md`](docs/DOC_STANDARD.md) | Единый стандарт оформления документации |
-| [`docs/VISION_AI.md`](docs/VISION_AI.md) | Инженерное видение проекта (риски, приоритеты) |
+| [`docs/AI_NOTES.md`](docs/AI_NOTES.md) §7.1 | Инженерное видение проекта (риски, приоритеты; перенесено из VISION_AI.md) |
+| [`docs/NETWORK.md`](docs/NETWORK.md) | Карта сети: роутеры, Wi-Fi, DHCP-резервации, Tailscale |
 | [`tools/preflight_johnny.ps1`](tools/preflight_johnny.ps1) | Предполётная проверка перед выходом из дома (ключ `-Fix` поднимает контур) |
 
 ## Инварианты

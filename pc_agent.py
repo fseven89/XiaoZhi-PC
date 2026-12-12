@@ -1255,6 +1255,35 @@ def sbge_telemetry() -> str:
     except Exception as e:
         return f"СБГЭ телеметрия ошибка: {str(e)[:200]}"
 
+@mcp.tool()
+def pc_get_token_usage(hours: int = 24) -> str:
+    """Возвращает расход токенов LLM (DeepSeek / GPT-4o-mini / Ollama) за последние N часов."""
+    import datetime, json
+    cutoff = datetime.datetime.now() - datetime.timedelta(hours=hours)
+    stats = {}
+    try:
+        with open(AI_AUDIT_FILE, "r", encoding="utf-8") as f:
+            for line in f:
+                try:
+                    entry = json.loads(line)
+                    ts = datetime.datetime.fromisoformat(entry.get("timestamp", ""))
+                    if ts < cutoff:
+                        continue
+                    model = entry.get("model", "unknown")
+                    tokens = entry.get("tokens", 0)
+                    stats[model] = stats.get(model, 0) + tokens
+                except Exception:
+                    continue
+    except FileNotFoundError:
+        return f"Файл {AI_AUDIT_FILE} не найден."
+    if not stats:
+        return f"Нет данных о токенах за {hours} ч."
+    total = sum(stats.values())
+    lines = [f"Расход токенов за {hours} ч (всего: {total}):"]
+    for model, tok in sorted(stats.items(), key=lambda x: -x[1]):
+        lines.append(f"  {model}: {tok} токенов")
+    return "\n".join(lines)
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
 

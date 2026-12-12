@@ -156,6 +156,20 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **Решение:** **игнорировать** (вариант 1). Заикание — редко (1 раз в несколько диалогов). Если станет критично — **попробовать WebSocket** (вариант 2, **серверная** настройка, **не** прошивка).
 
+
+## ✅ Итог 17.12.2026 — P2.12, P2.13 (3/4), P2.14, INSTRUCTION (13 + 0)
+
+**Сделано:**
+- P2.12: `RUNBOOK.md` (перезапуск контура, откат прошивки, диагностика WHEA, preflight, быстрая проверка) — ✅ закрыт.
+- P2.13: 3 из 4 тулов (`pc_get_token_usage` 29, `docker_container_stats` 18, `ha_set_automation` 31) — ✅ частично (3/4, `tuya_local_control` отложен).
+- P2.14: дубль `monkeypatch` в `test_local_skipped_when_prefer_local_false` — ✅ закрыт (11.12).
+- `INSTRUCTION`: раздел 13 (Git и коммиты) + раздел 0 (словарь: WHEA, MemTest86, SPD, RMA, IMC, MCE, Zen2, AGESA, XMP, JEDEC, pre-commit, ruff, pytest, git) — 41 insertion.
+- `ROADMAP`: P2.13 → ✅ частично (3/4), P2.14 → ✅ (11.12).
+
+**Проверка:** `pytest` 31/31, `ruff` OK, `pre-commit` (секреты + ruff + pytest) — работает.
+
+**Следующий шаг:** RMA Kingston (WHEA 12.12 10:01, ~30ч из 48ч). Прошивка 2.7.0 — работает, не трогать.
+
 ## ✅ Итог 11.12.2026 — ревизия документации (6 патчей + 1 повтор)
 
 **Исправлено (только .md, код не тронут):**

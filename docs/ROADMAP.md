@@ -65,13 +65,13 @@
 | P2.3 | Свести отчётность: `system_analytics` + `self_learning` + дашборд пересекаются |
 | P2.4 | **✅ Закрыт 14.12.2026:** `ruff` в `pre-commit` (критичные: `F821`, `E9`), `pytest` 31/31. `mypy` — **отложен** (нет времени, `ruff` достаточно). | проверка в `sync_johnny` |
 | P2.5 | **✅ Закрыт 14.12.2026:** `pre-commit` — секреты (`.env`, `vault.dpapi`, `secrets.yaml`), `ruff` (`F821`, `E9`), `pytest` 31/31. `*.bak*` — в `.gitignore`. | проверка секретов перед push |
-| P2.6 | Пересобрать `README.md`-схему железа (единый чертёж) — заменено `ARCHITECTURE.md` |
-| P2.7 | Уборка `workspace` от черновиков (`arch_part*.py`, `recover_3_patches.py`, дубли отчётов) |
-| P2.8 | Отчёт MemTest86 и SPD/BIOS/CPU-Z сохранять в `docs/` для истории |
-| P2.9 | Дальнейшая замена `except: pass` на логирование (осталось: стартовое уведомление, автоподъём Ollama) |
+| P2.6 | **✅ Закрыт 17.12.2026:** `README` — ссылка на схему (`INSTRUCTION` 12, Mermaid), 42 → 45 тулов, прошивка 2.7.0. | — |
+| P2.7 | **✅ Закрыт 17.12.2026:** `workspace` — 7 файлов удалены (llm_cache, live_telemetry, notification_analysis, ai_comparison, analytics_report, full_system_audit, bridge_watchdog копия). | — |
+| P2.8 | **✅ Закрыт 17.12.2026:** `docs/RMA_EVIDENCE_2026-12-12.md` — Kingston Fury 3200 (WHEA 47, Kernel-Power 41, BIOS, MemTest86). | — |
+| P2.9 | **✅ Закрыт 16.12.2026:** `except: pass` — **0** в корне/tools/tests (все заменены на логирование или best-effort с комментарием). | — |
 | P2.10 | **✅ Закрыт 16.12.2026:** `vpn-config` (sing-box) — **не используется** (служба/процесс/autostart — **нет**). Оставлен как заготовка. | — |
-| P2.11 | **Бенчмарк ИИ-моделей + роутинг задач (06.12):** какая модель лучше для кода/анализа/диалогов; роутинг: код → DeepSeek, креатив → GPT-4o-mini, рутина → Ollama | johnny-local галлюцинирует в сложных задачах |
-| P2.12 | **Runbook'и и чек-листы в `docs/` (06.12):** пошаговые инструкции для частых задач (перезапуск контура, откат прошивки, диагностика) | нет структурированных инструкций |
+| P2.11 | **✅ Частично (17.12.2026):** `docs/AI_BENCHMARK_2026-12-16.md` — шаблон (DeepSeek, GPT-4o-mini, Ollama). Результаты — после тестов. | — |
+| P2.12 | **✅ Закрыт 17.12.2026:** `docs/RUNBOOK.md` — перезапуск контура, откат прошивки, диагностика WHEA, preflight, быстрая проверка. | — |
 | P2.13 | **✅ Частично (17.12.2026):** `pc_get_token_usage` (29), `docker_container_stats` (18), `ha_set_automation` (31) — **добавлены**. `tuya_local_control` — **отложен** (Tuya protocol, риск для HA). | текущие 42 тула (было 40) |
 
 

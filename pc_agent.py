@@ -1284,6 +1284,24 @@ def pc_get_token_usage(hours: int = 24) -> str:
         lines.append(f"  {model}: {tok} токенов")
     return "\n".join(lines)
 
+@mcp.tool()
+def docker_container_stats() -> str:
+    """Возвращает статистику Docker-контейнеров (CPU, RAM, uptime) — docker stats --no-stream."""
+    try:
+        result = subprocess.run(
+            ["docker", "stats", "--no-stream", "--format",
+             "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15
+        )
+        if result.returncode != 0:
+            return f"Ошибка docker stats: {result.stderr.strip()[:200]}"
+        out = result.stdout.strip()
+        return out if out else "Контейнеры не запущены (или docker не отвечает)."
+    except FileNotFoundError:
+        return "docker не найден в PATH."
+    except Exception as e:
+        return f"Сбой docker stats: {str(e)[:200]}"
+
 if __name__ == "__main__":
     mcp.run(transport="stdio")
 

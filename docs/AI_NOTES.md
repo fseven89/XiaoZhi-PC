@@ -215,7 +215,7 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **Сделано (коммиты `fbe8d0b`, `1b8939d`):**
 - **Числа тулов → 45 везде** (README, FACT_BASE, PROJECT_FILES_GUIDE, KNOWLEDGE_BASE, INSTRUCTION, ARCHITECTURE). Замер: `Select-String pc_agent.py '@mcp\.tool\(\)'` = **45**.
-- **Диагноз памяти** — README (корень + docs): «память ни при чём» → «Kingston Fury нестабильна (WHEA 47, 4 за 48ч, 12.12 10:01)».
+- **Диагноз памяти** — README (корень + docs): «память ни при чём» → «Kingston Fury нестабильна (WHEA 47, последнее 12.12 10:01; 4 за 10.12–12.12)».
 - **RMA v2** — создан (VS Code, UTF-8), чистый (`Count: 0` кракозябр). v1 — 📦 архив (битый Notepad++ ANSI).
 - **`johnny-local` → `johnny-tuned`** — ARCHITECTURE, DEV_RULES, KNOWLEDGE_BASE, INSTRUCTION, AI_NOTES (живая запись). История — не тронута.
 - **2.7.0** — порог снят, `ota_in_progress_` выставляется (ARCHITECTURE, KNOWLEDGE_BASE, OTA_SAFETY_NOTES, VOICE_TEST, PROJECT_FILES_GUIDE).

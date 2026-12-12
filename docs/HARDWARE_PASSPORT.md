@@ -96,7 +96,7 @@
 | Кварц | 40 МГц | esptool flash-id |
 | USB | нативный USB-Serial/JTAG (скорость COM не влияет) | esptool flash-id |
 | MAC | 30:ed:a0:c6:ac:94 | esptool read-mac |
-| Прошивка | app 2.6.0, собрана 2026-12-02 23:32:05, ESP-IDF v6.0.3-1096-gc6c28ec4907 | esptool image-info |
+| Прошивка | app 2.7.0, собрана 2026-12-12 12:32:59, ESP-IDF v6.0.3-1096-gc6c28ec4907 | esptool image-info |
 | Образ | 2 796 000 Б, checksum valid, validation hash valid | esptool image-info |
 | Партиции | ota_0 @0x20000 0x3f0000; ota_1 0x3f0000; assets @0x800000 8 МБ (занято 5,15 МБ) | partitions/v2/16m.csv |
 | Запас слота приложения | 32,3 % (1 332 768 Б) | расчёт по измеренному |

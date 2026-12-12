@@ -210,3 +210,25 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 - **Tailscale:** ноутбук `100.64.117.56` онлайн → доступ к серверу без проброса портов.
 - **Карта сети:** `docs/NETWORK.md` (создан).
 - Следующий шаг: (опц.) DHCP-резервации по MAC на RV6699; завести будущий сервер в tailnet.
+
+## ✅ Итог 12.12.2026 — аудит документации (25 расхождений устранены)
+
+**Сделано (коммиты `fbe8d0b`, `1b8939d`):**
+- **Числа тулов → 45 везде** (README, FACT_BASE, PROJECT_FILES_GUIDE, KNOWLEDGE_BASE, INSTRUCTION, ARCHITECTURE). Замер: `Select-String pc_agent.py '@mcp\.tool\(\)'` = **45**.
+- **Диагноз памяти** — README (корень + docs): «память ни при чём» → «Kingston Fury нестабильна (WHEA 47, 4 за 48ч, 12.12 10:01)».
+- **RMA v2** — создан (VS Code, UTF-8), чистый (`Count: 0` кракозябр). v1 — 📦 архив (битый Notepad++ ANSI).
+- **`johnny-local` → `johnny-tuned`** — ARCHITECTURE, DEV_RULES, KNOWLEDGE_BASE, INSTRUCTION, AI_NOTES (живая запись). История — не тронута.
+- **2.7.0** — порог снят, `ota_in_progress_` выставляется (ARCHITECTURE, KNOWLEDGE_BASE, OTA_SAFETY_NOTES, VOICE_TEST, PROJECT_FILES_GUIDE).
+- **CHANGELOG** — кракозябры вылечены (`fix_encoding.py --apply`, 223 строки, C1=0).
+- **Мелкие:** ROADMAP §7, DEV_RULES (31/31, правило 27), RUNBOOK (`$s`), AI_BENCHMARK (`ailover`→`failover`), HARDWARE_PASSPORT (MAC платы).
+- **Линтер:** восстановлен из git, `exit=0`.
+
+**Осталось (техдолг, не блокирует):**
+- Линтер — 4 дефекта (даты 8→15 строк, паттерны без «вероятно», якоря, самоссылки). **`exit=0` уже есть**, но **не ловит** самоссылки/якоря.
+- Оптимизация процесса: `fix_docs.ps1` + `docs/fixes.json`, `check_docs.ps1`, `MASTER_FACTS.md`, правила 31–32 (PowerShell 7.7.1 / VS Code).
+
+**Ловушки сессии (в копилку):**
+- **PowerShell 5.1** портит кириллицу в `here-string`, `Out-File`, `ReadAllText(cp1251)`. **RMA v1** — битый **из-за Notepad++ ANSI**.
+- **`git checkout`** вернул **битый** RMA v1 (он **в git** был битый).
+- **`lint_docs.ps1`** сломан **`WriteAllText` в 5.1** — восстановлен **`git checkout`**.
+- **`ReadAllBytes`** с **относительным** путём падает, если **не в `C:\XiaoZhi-PC`**. **Всегда** — **абсолютный** путь + `cd`.

@@ -33,6 +33,7 @@ def _rotate_serial_logger_log(max_bytes=5 * 1024 * 1024, keep=3):
 
 def _log(msg):
     try:
+        _rotate_serial_logger_log(MAX_BYTES, keep=3)   # ротация перед записью
         with open(LOGGER_LOG, "a", encoding="utf-8") as f:
             ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             f.write("[%s] pid=%d %s\n" % (ts, os.getpid(), msg))

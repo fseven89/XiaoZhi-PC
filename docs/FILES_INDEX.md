@@ -1,0 +1,157 @@
+# FILES_INDEX — справочник файлов XiaoZhi-PC
+
+> Статус: 🟡 живой · Обновлено: 2026-12-14
+> Назначение: единый справочник всех файлов проекта ...
+
+## 1. Код (.py)
+
+| Файл | Назначение | Кто создаёт | Когда трогать |
+|---|---|---|---|
+| `pc_agent.py` | Ядро ПК-агента: 45 MCP-тулов, redline, бэкапы, Telegram/ntfy | вручную | логика агента, тулы, безопасность |
+| `bridge_watchdog.py` | Сторож: супервизор, OTA :8090, Docker, Ollama, пульс в облако | вручную | логика мониторинга, автозапуск детей |
+| `mcp_pipe.py` | Труба MCP: WSS ↔ stdio, health-пинг, реконнект | вручную | протокол обмена, труба |
+| `local_voice_server.py` | Голосовой сервер :8091 (FastAPI): STT + СБГЭ + TTS | вручную | API /voice, /voice-audio, /status |
+| `failover_power_grid.py` | Каскад СБГЭ: Ollama → DeepSeek → GPT-4o-mini → Ollama | вручную | логика переключения |
+| `esp32_serial_logger.py` | Логгер COM6 → logs/esp32_live.log (ротация 5 МБ, 3 архива) | вручную | формат лога, ротация |
+| `ntfy_inbox_listener.py` | Инбокс :8787: Telegram long-poll, ntfy-стрим, HTTP | вручную | формат уведомлений |
+| `dpapi_vault.py` | Сейф DPAPI: чтение/запись секретов | вручную | схема хранения секретов |
+| `redline_guard.py` | Защита красных линий: 12 путей, 7 шаблонов, DLP | вручную | новые опасные операции |
+| `self_learning_engine.py` | Самообучение: анализ логов → lessons_learned.json | вручную | уроки, правила |
+| `system_analytics.py` | Сводный дашборд по журналам | вручную | отчёты |
+| `vision_inbox.py` | Мультимодальный разбор фото (gpt-4o-mini) | вручную | анализ изображений |
+| `cloud_sentinel.py` | Локальный аналог Worker на :8765 (не развёрнут) | вручную | заготовка для VPS |
+
+## 2. Скрипты (.ps1)
+
+### Корень
+
+| Файл | Назначение | Когда трогать |
+|---|---|---|
+| `sync_johnny.ps1` | Единая синхронизация: pytest → lint_docs → check_docs → рестарт → слепок | при изменении логики запуска/рестарта |
+| `build_johnny_fw.ps1` | Сборка прошивки (Docker, `-D SDKCONFIG`) | при сборке прошивки |
+| `ota_push_johnny.ps1` | OTA-пуш (сборка + проверка :8090) | при OTA |
+| `simulate_esp32_qemu.ps1` | QEMU-прогон прошивки | перед OTA |
+| `test_firmware_qemu.ps1` | Тест прошивки в QEMU (merge-bin → 16 МБ) | при тестировании |
+| `restore_factory_fw.ps1` | Откат заводским дампом 16 МБ | при откате |
+| `fix_task_timelimit.ps1` | Убирает лимит 72 ч у задачи `XiaoZhi-MCP-Bridge` | при пересоздании задачи |
+
+### tools/
+
+| Файл | Назначение | Когда трогать |
+|---|---|---|
+| `preflight_johnny.ps1` | Предполётная проверка (10 блоков, `-Fix`) | перед выходом из дома |
+| `lint_docs.ps1` | Линтер документации (ссылки, даты, статус, противоречия) | перед коммитом `.md` |
+| `check_docs.ps1` | Проверка фактов (тулы, `johnny-tuned`, WHEA, RMA) | перед коммитом `.md` |
+| `enable_boot_autostart.ps1` | Автозапуск при загрузке (S4U, `-SetAutoReboot`, `-Revert`) | от админа, один раз |
+| `stabilize_host.ps1` | Гигиена хоста (дампы, AutoReboot, отключение Radmin/DAEMON) | от админа, при сбоях |
+| `trim_background.ps1` | Отключение фоновых служб (обратимо, `-Rollback`) | от админа, при оптимизации |
+| `disable_gaming_services.ps1` | Отключение игровых служб (обратимо) | от админа |
+| `optimize_more.ps1` | Доп. оптимизация (реестр, службы, `-Rollback`) | от админа |
+| `disable_unneeded.ps1` | Отключение мусорных служб/задач (обратимо) | от админа |
+| `update_project_diary.ps1` | Дневник проекта (git log за 7 дней) | при обновлении дневника |
+
+## 3. Документация (.md)
+
+### docs/ — канон (23 файла)
+
+| Файл | Назначение | Обновлять |
+|---|---|---|
+| `AI_NOTES.md` | Живой контекст: итоги сессий, ловушки, открытые вопросы | после каждого этапа |
+| `AI_NOTES_ARCHIVE.md` | 📦 Архив: исторические итоги 05.12–10.12 | не трогать (архив) |
+| `ARCHITECTURE.md` | Карта ответственности: контуры, модули, порты, потоки, инварианты | при изменении архитектуры |
+| `AUDIT_2026-12-04.md` | Аудит: состояние, дефекты, оценки по 10 критериям | при новом аудите |
+| `CHANGELOG.md` | Летопись изменений с доказательствами | после каждого этапа |
+| `CLOUD_DEPLOY.md` | Развёртывание облака (VPS, Cloudflare) | при изменении облака |
+| `DEV_RULES.md` | Регламент работы (v8, 44 правила) | при новом правиле |
+| `DOC_STANDARD.md` | Стандарт оформления документации | при изменении стандарта |
+| `FACT_BASE_2026-12-04.md` | Факт-база замеров (каждый факт с источником) | при новом замере |
+| `FILES_INDEX.md` | **Этот файл** — справочник файлов | при добавлении/удалении файла |
+| `HARDWARE_PASSPORT.md` | Железо: ТТХ, пины, замеры | при изменении железа |
+| `INSTRUCTION_FOR_DUMMIES.md` | Для чайников: термины, контуры, структура прошивки | при изменении структуры |
+| `KNOWLEDGE_BASE.md` | База знаний: что/зачем/почему/как/где капать | при изменении сути |
+| `MASTER_FACTS.md` | Единый источник фактов (тулы, Ollama, WHEA, прошивка) | при изменении факта |
+| `NETWORK.md` | Карта сети: роутеры, Wi-Fi, DHCP, Tailscale | при изменении сети |
+| `OTA_SAFETY_NOTES.md` | Заметки по безопасности OTA | при изменении OTA |
+| `PROJECT_FILES_GUIDE.md` | Старая карта файлов (дополняет `FILES_INDEX`) | при изменении файлов |
+| `README.md` | Указатель по `docs/` и архиву | при изменении навигации |
+| `RMA_EVIDENCE_2026-12-12_v2.md` | RMA Kingston Fury 3200 (v2, актуальный) | при RMA |
+| `RMA_EVIDENCE_2026-12-12.md` | 📦 Архив: v1 (битая кодировка) | не трогать (архив) |
+| `ROADMAP.md` | Этапы и критерии приёмки (P0–P3) | при планировании |
+| `RUNBOOK.md` | Типовые сценарии: перезапуск, откат, диагностика WHEA | при новом сценарии |
+| `VOICE_TEST_SCENARIO.md` | Сценарий голосовой проверки (8 команд) | при изменении теста |
+
+### Корень
+
+| Файл | Назначение |
+|---|---|
+| `README.md` | Вход в проект: состав, состояние, быстрые команды |
+
+### Прочее
+
+| Файл | Назначение |
+|---|---|
+| `tools/cleanup_plan.md` | План уборки (архив) |
+| `workspace/MASTER_CONTEXT.md` | Слепок контекста (собирается `sync_johnny`) |
+
+## 4. Данные (.json)
+
+| Файл | Назначение | Кто пишет | Когда трогать |
+|---|---|---|---|
+| `state.json` | Состояние системы (режим, счётчики) | `pc_agent.py` | при изменении состояния |
+| `workspace/lessons_learned.json` | Уроки самообучения (правила) | `self_learning_engine.py` | при изменении уроков |
+| `workspace/ups_task_buffer.json` | Буфер задач ИБП (СБГЭ) | `failover_power_grid.py` | при изменении СБГЭ |
+| `workspace/llm_cache.json` | Кэш LLM (TTL 24ч) | `_call_gemini_proxy` | при изменении кэша |
+| `ha-config/.storage/*.json` | Состояние Home Assistant | HA | **не трогать** (секреты) |
+
+## 5. Бинарники (.bin, .zip)
+
+| Файл | Размер | Назначение | Когда трогать |
+|---|---|---|---|
+| `xiaozhi-esp32/build/xiaozhi.bin` | 2.8 МБ | Прошивка (сборка) | после сборки |
+| `xiaozhi-esp32/build/generated_assets.bin` | 5.2 МБ | Ассеты (голоса, шрифты) | после сборки |
+| `xiaozhi-esp32/build/ota_data_initial.bin` | 8 КБ | OTA-данные | после сборки |
+| `firmware-backup/factory_16mb_backup.bin` | 16 МБ | Заводской дамп (откат) | **не трогать** |
+| `workspace/kingston_rma_evidence.zip` | — | RMA-доказательства | при RMA |
+
+## 6. Журналы (.log, .jsonl)
+
+| Файл | Размер | Кто пишет | Ротация |
+|---|---|---|---|
+| `logs/bridge_watchdog.log` | 359 КБ | `bridge_watchdog.py` | 1 МБ × 3 |
+| `logs/esp32_live.log` | 3.7 МБ | `esp32_serial_logger.py` | trim 5 МБ |
+| `logs/esp32_serial_logger.log` | 124 Б | `esp32_serial_logger.py` | 5 МБ × 3 (правило 18) |
+| `logs/mcp_pipe.log` | 95 КБ | `mcp_pipe.py` | 1 МБ × 3 |
+| `logs/pc_agent.err.log` | 110 КБ | `pc_agent.py` | 5 МБ × 3 |
+| `logs/johnny_audit.jsonl` | 796 КБ | `pc_agent.py` | 5 МБ × 3 |
+| `logs/ai_decisions_audit.jsonl` | 344 КБ | `pc_agent.py` | 5 МБ × 3 |
+| `logs/sbge_failover_audit.jsonl` | 10 КБ | `failover_power_grid.py` | ручная |
+| `logs/pythonw_diag.log` | 1.5 МБ | сторож | 2 МБ × 3 |
+| `logs/watchdog_guard.log` | 13 КБ | сторож | ручная |
+| `logs/ota_server.log` | 7.5 КБ | OTA-сервер | ручная |
+
+**Разовые (маленькие, <1 КБ):** `build_johnny_fw.log`, `docker_pull_idf.log`, `esp32_serial.log`, `lvs_stderr.log`, `lvs_stdout.log`, `update_project_diary.log`, `voice_server_debug.log`, `voice_server_stderr.log`, `voice_server_stdout.log` — **можно** **в** **`archive/logs/`** .
+
+## 7. Секреты (не в git)
+
+| Файл | Назначение |
+|---|---|
+| `.env` | 17 ключей (главный источник) |
+| `vault.dpapi` | DPAPI-сейф (дополняет `.env`) |
+| `ha-config/secrets.yaml` | Секреты Home Assistant |
+| `ha-config/.storage/` | Состояние HA (секреты) |
+| `firmware-backup/` | Заводской дамп |
+| `vpn-config/` | VPN-конфиги (не используется) |
+
+## 8. Конфиги
+
+| Файл | Назначение |
+|---|---|
+| `xiaozhi-esp32/sdkconfig` | Конфигурация для QEMU |
+| `xiaozhi-esp32/sdkconfig.docker` | Конфигурация для prod-сборки |
+| `xiaozhi-esp32/sdkconfig.defaults.esp32s3` | Дефолты платы |
+| `xiaozhi-esp32/main/idf_component.yml` | Зависимости (74) |
+| `xiaozhi-esp32/partitions/v2/16m.csv` | Разметка флеша |
+| `docker-compose.yml` | Docker (HA, Silero, sandbox) |
+| `requirements.txt` | Python-зависимости (35) |
+| `.gitignore` | Игнор (временные файлы) |
+| `.gitattributes` | `* text=auto eol=lf` |

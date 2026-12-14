@@ -250,3 +250,24 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 - **`git checkout`** вернул **битый** RMA v1 (он **в git** был битый).
 - **`lint_docs.ps1`** сломан **`WriteAllText` в 5.1** — восстановлен **`git checkout`**.
 - **`ReadAllBytes`** с **относительным** путём падает, если **не в `C:\XiaoZhi-PC`**. **Всегда** — **абсолютный** путь + `cd`.
+
+## ✅ Итог 14.12.2026 — Docs-as-Code (линтер + check_docs + pre-commit)
+
+**Сделано:**
+- **`lint_docs.ps1`** — восстановлен (мусор в конце удалён), `exit=0`, 31 файл.
+- **`check_docs.ps1`** — создан: проверяет тулы, `johnny-tuned`, WHEA, RMA, кодировку. `exit=0` после правки 4 строк (AI_NOTES 57, 201; INSTRUCTION 330; README 12 → **45**).
+- **`pre-commit`** — блок `.md` **до** `exit 0`: `MD_CHANGED` → `lint_docs` → коммит блокируется при ошибке. **Проверено** на `_test.md` (заблокирован: «НЕТ СТАТУСА»).
+- **`sync_johnny.ps1`** — `[1b/5] lint_docs` + `[1c/5] check_docs` **до** рестарта.
+- **`DEV_RULES.md`** — **v8** (14.12), правила **36–44** (Docs-as-Code), **31/31**.
+- **Коммит** `6bb80ad` (7 файлов), push — ✅.
+
+**Проверено:**
+- `lint_docs` → `exit=0`; `check_docs` → `exit=0`.
+- `pre-commit` на `_test.md` → `[pre-commit] Найдены .md` → `lint_docs` → `❌ НЕТ СТАТУСА` → коммит заблокирован. **Docs-as-Code работает.**
+
+**Осталось (техдолг):**
+- `lint_docs.ps1` — нет перевода строки в конце.
+- 4 дефекта линтера (даты 8→15, «вероятно», якоря, самоссылки).
+- `sync_johnny` — баг: не убивает старый сторож (мютекс).
+- Worker — тревоги (ReadTimeout).
+- BSOD (`0x139`, `0x0A`) — разобрать дампы для RMA.

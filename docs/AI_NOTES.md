@@ -271,3 +271,18 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 - `sync_johnny` — баг: не убивает старый сторож (мютекс).
 - Worker — тревоги (ReadTimeout).
 - BSOD (`0x139`, `0x0A`) — разобрать дампы для RMA.
+
+## ✅ Итог 14.12.2026 — BSOD: виновник StoreMI (удалён), RMA — пауза
+
+**Сделано:**
+- **StoreMI** (AMD) — **удалён** (4 `StoreMI Bottom Device`, 5 `StoreMI Controller [storport]`). В Диспетчере — только стандартные NVMe-контроллеры.
+- **DAEMON Tools** — `dtproscsibus.inf` удалён (`pnputil /delete-driver`).
+- **Диски** — Healthy (SK Hynix 512 ГБ, SPCC 2 ТБ), тома C/D/E на месте.
+- **Дампы** — `storport.sys` во всех 4, `dns.sys` в одном, `0x0A` ×3. **Не WHEA**.
+
+**Вывод:** виновник BSOD — **StoreMI** (конфликт с нативным NVMe), не память. **RMA Kingston — пауза** до 48ч наблюдения (до 16.12).
+
+**Осталось:**
+- **Наблюдение 48ч** — если BSOD нет, RMA отменить.
+- **Worker** — отложен (домена нет; тревоги не работают, голос жив).
+- **`sync_johnny`** — баг с мёртвым сторожем (не убивает старый процесс).

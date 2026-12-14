@@ -11,7 +11,10 @@ $pythonw = "$root\venv\Scripts\pythonw.exe"
 # 08.12: вариант B — pythonw форкается (даёт дублей сторожей). Сторож запускаем
 # через python.exe с CREATE_NO_WINDOW (0x08000000) — без окна и без форка.
 $pythonNoWin = "$root\venv\Scripts\python.exe"
-
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    Write-Host '[WARN] Запущено без прав администратора — CommandLine процессов недоступен, сторож может не убиться. Запустите от админа.' -ForegroundColor Yellow
+}
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "  ЕДИНАЯ СИНХРОНИЗАЦИЯ ПРОЕКТА XIAOZHI-PC (JOHNNY v5)" -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan

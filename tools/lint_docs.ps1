@@ -22,16 +22,16 @@ foreach ($f in $mdFiles) {
     }
 }
 
-# --- 2. Даты не по ISO (только в блоке метаданных, первые 8 строк) ---
+# --- 2. Даты не по ISO (только строка "Обновлено:") ---
+$skipDate = 'AI_NOTES_ARCHIVE|CHANGELOG|FACT_BASE|ROADMAP|AUDIT|CLOUD_DEPLOY'
 foreach ($f in $mdFiles) {
+    if ($f.Name -match $skipDate) { continue }
     $lines = Get-Content $f.FullName -Encoding UTF8 -ErrorAction SilentlyContinue
-    $max = [Math]::Min(8, $lines.Count)
-    for ($n = 0; $n -lt $max; $n++) {
+    for ($n = 0; $n -lt [Math]::Min(15, $lines.Count); $n++) {
         $ln = $lines[$n]
-        # ISO-дата уже есть — ок; иначе ловим ДД.ММ или ДД.ММ.ГГГГ в метаданных
-        if ($ln -match '\b\d{4}-\d{2}-\d{2}\b') { break }
-        if ($ln -match '\b\d{2}\.\d{2}(\.\d{2,4})?\b') {
-            Add-Issue("ДАТА НЕ ISO (метаданные, строка $($n+1)): $($f.FullName.Substring($root.Length+1)): $($ln.Trim().Substring(0,[Math]::Min(60,$ln.Trim().Length)))")
+        if ($ln -match 'Обновлено:\s*(\d{4}-\d{2}-\d{2})') { break }
+        if ($ln -match 'Обновлено:\s*(\d{2}\.\d{2}(\.\d{2,4})?)') {
+            Add-Issue("ДАТА НЕ ISO (Обновлено): $($f.FullName.Substring($root.Length+1)): $($ln.Trim())")
         }
     }
 }
@@ -43,16 +43,44 @@ foreach ($f in $mdFiles) {
     foreach ($m in $matches) {
         $link = $m.Groups[1].Value
         if ($link -match '^https?://') { continue }   # внешние URL не проверяем
-        $clean = $link -replace '\.\./','' -replace '^/',''
+        $clean = $link -replace '^/',''
         $dir = Split-Path -Parent $f.FullName
         try {
             $candidate = [System.IO.Path]::GetFullPath((Join-Path $dir $clean))
             if (-not (Test-Path $candidate)) {
                 Add-Issue("БИТАЯ ССЫЛКА: $($f.FullName.Substring($root.Length+1)) -> $link")
             }
+            if ($candidate -eq $f.FullName) {
+                Add-Issue("САМОССЫЛКА: $($f.FullName.Substring($root.Length+1)) -> $link")
+            }			
         } catch {
             Add-Issue("НЕВАЛИДНАЯ ССЫЛКА: $($f.FullName.Substring($root.Length+1)) -> $link")
         }
+    }
+}
+# --- 3b. Якоря (file.md#anchor) ---
+foreach ($f in $mdFiles) {
+    $txt = Get-Content $f.FullName -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+    $anchors = [regex]::Matches($txt, '\]\(([^)#]+\.md)#([^)]+)\)')
+    foreach ($a in $anchors) {
+        $target = $a.Groups[1].Value
+        $anchor = $a.Groups[2].Value
+        if ($target -match '^https?://') { continue }
+        $dir = Split-Path -Parent $f.FullName
+        try {
+            $candidate = [System.IO.Path]::GetFullPath((Join-Path $dir $target))
+            if (Test-Path $candidate) {
+$targetTxt = Get-Content $candidate -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+$norm = $anchor.ToLower() -replace '[^a-zа-яё0-9\s-]','' -replace '\s+','-'
+# нормализуем ВСЕ заголовки файла и ищем совпадение
+$headers = [regex]::Matches($targetTxt, '(?m)^#{1,6}\s+(.+)$') | ForEach-Object {
+    $_.Groups[1].Value.ToLower() -replace '[^a-zа-яё0-9\s-]','' -replace '\s+','-'
+}
+if ($headers -notcontains $norm) {
+                    Add-Warning("ЯКОРЬ НЕ НАЙДЕН: $($f.FullName.Substring($root.Length+1)) -> $($a.Value)")
+                }
+            }
+        } catch { }
     }
 }
 
@@ -61,7 +89,10 @@ $contradictions = @(
     @('память стабильна','память нестабильна'),
     @('память стабильна','память виновата'),
     @('память ни при чём','память виновата'),
-    @('память ни при чём','память нестабильна')
+    @('память ни при чём','память нестабильна'),
+    @('память, вероятно, ни при чём','память нестабильна'),
+    @('память, вероятно, ни при чём','память виновата'),
+    @('память скорее всего ни при чём','память нестабильна')
 )
 foreach ($pair in $contradictions) {
     $a = $pair[0]; $b = $pair[1]

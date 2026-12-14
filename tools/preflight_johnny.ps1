@@ -60,6 +60,20 @@ if ($scripts.Count -eq 0 -and -not $isAdmin) {
         $blockers.Add('Не подняты процессы: ' + ($missing -join ', ') + '. Запустите: .\sync_johnny.ps1')
     }
 }
+# --- 2b. Облако (пульс) ---
+try {
+    $s = (Select-String -Path 'C:\XiaoZhi-PC\.env' -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=\s*(.+)$').Matches.Groups[1].Value.Trim()
+    $r = Invoke-WebRequest -Uri 'https://blue-pond-f7d4.justmiker.workers.dev/sbge-status' -Headers @{'X-SBGE-Token'=$s} -TimeoutSec 10 -ErrorAction Stop
+    if ($r.StatusCode -eq 200) {
+        Add-Line 'ok' 'Облако (пульс)' 'ONLINE'
+    } else {
+        Add-Line 'fail' 'Облако (пульс)' ('HTTP ' + $r.StatusCode)
+        $blockers.Add('Облачный сторож не отвечает — тревоги и пульс не работают.')
+    }
+} catch {
+    Add-Line 'fail' 'Облако (пульс)' ('нет ответа: ' + $_.Exception.Message)
+    $blockers.Add('Облачный сторож не отвечает — тревоги и пульс не работают.')
+}
 
 # --- 5. Docker ---
 $dockerOut = (& docker ps --format '{{.Names}}' 2>&1) -join ' '

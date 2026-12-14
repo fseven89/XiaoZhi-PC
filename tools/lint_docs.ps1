@@ -8,7 +8,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $issues = New-Object System.Collections.Generic.List[string]
 $warnings = New-Object System.Collections.Generic.List[string]
 # Сканируем ТОЛЬКО собственную документацию: корень + docs/. Исключаем venv, xiaozhi-esp32 (клон), .git, archive, backups, node_modules.
-$exclude = '\\venv\\|\\xiaozhi-esp32\\|\\.git\\|\\archive\\|\\backups\\|\\node_modules\\|\\.ollama\\|\\.pytest_cache\\'
+$exclude = '\\venv\\|\\xiaozhi-esp32\\|\\.git\\|\\archive\\|\\backups\\|\\node_modules\\|\\.ollama\\|\\.pytest_cache\\|\\workspace\\'
 $mdFiles = Get-ChildItem -Path $root -Recurse -Filter '*.md' -File | Where-Object { $_.FullName -notmatch $exclude }
 
 function Add-Issue($msg) { $script:issues.Add($msg) }

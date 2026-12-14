@@ -13,7 +13,8 @@ $pythonw = "$root\venv\Scripts\pythonw.exe"
 $pythonNoWin = "$root\venv\Scripts\python.exe"
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
-    Write-Host '[WARN] Запущено без прав администратора — CommandLine процессов недоступен, сторож может не убиться. Запустите от админа.' -ForegroundColor Yellow
+    Write-Host '[WARN] Запущено без прав администратора — CommandLine процессов недоступен, сторож может не убиться.' -ForegroundColor Yellow
+    Write-Host '[WARN] Для надёжного перезапуска контура запустите sync_johnny.ps1 от администратора.' -ForegroundColor Yellow
 }
 Write-Host "==========================================================" -ForegroundColor Cyan
 Write-Host "  ЕДИНАЯ СИНХРОНИЗАЦИЯ ПРОЕКТА XIAOZHI-PC (JOHNNY v5)" -ForegroundColor Cyan
@@ -39,10 +40,15 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 Write-Host "`n[2/5] Перезапуск фонового моста (bridge_watchdog.py)..." -ForegroundColor Yellow
-Get-CimInstance Win32_Process | Where-Object {
-    ($_.Name -match "python") -and ($_.CommandLine -match "bridge_watchdog|mcp_pipe|ntfy_inbox_listener|esp32_serial_logger|pc_agent")
-} | ForEach-Object {
-    Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+if (-not $isAdmin) {
+    Write-Host '[WARN] Без админа процессы не убиваются (CommandLine пуст) — пропускаю рестарт, чтобы не плодить дублей.' -ForegroundColor Yellow
+} else {
+    Get-CimInstance Win32_Process | Where-Object {
+        ($_.Name -match "python") -and ($_.CommandLine -match "bridge_watchdog|mcp_pipe|ntfy_inbox_listener|esp32_serial_logger|pc_agent")
+    } | ForEach-Object {
+        Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+    }
+    Start-Sleep -Seconds 1
 }
 Start-Sleep -Seconds 1
 if (-not (Get-Process pythonw, python -ErrorAction SilentlyContinue)) { Remove-Item C:\XiaoZhi-PC\logs\watchdog.lock -ErrorAction SilentlyContinue }
@@ -110,6 +116,7 @@ if (-not $logical) {
 Write-Host "`n[3/5] Сборка единого слепка памяти (workspace\MASTER_CONTEXT.md)..." -ForegroundColor Yellow
 $ctx = New-Object System.Text.StringBuilder
 $null = $ctx.AppendLine("# XIAOZHI-PC (ЭНГРАММА ДЖОННИ) — ЕДИНЫЙ СЛЕПОК КОНТЕКСТА")
+$null = $ctx.AppendLine("> Статус: 🟡 живой · Обновлено: $(Get-Date -Format 'yyyy-MM-dd')")
 $null = $ctx.AppendLine("Обновлено: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')`n")
 
 if (Test-Path "$root\DEV_RULES.md") { $null = $ctx.AppendLine((Get-Content "$root\DEV_RULES.md" -Raw -Encoding UTF8) + "`n---`n") }

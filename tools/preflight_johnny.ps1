@@ -55,19 +55,68 @@ if ($scripts.Count -eq 0 -and -not $isAdmin) {
         $blockers.Add('Не подняты процессы: ' + ($missing -join ', ') + '. Запустите: .\sync_johnny.ps1')
     }
 }
-# --- 2b. Облако (пульс) ---
-try {
-    $s = (Select-String -Path 'C:\XiaoZhi-PC\.env' -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=\s*(.+)$').Matches.Groups[1].Value.Trim()
-    $r = Invoke-WebRequest -Uri 'https://blue-pond-f7d4.justmiker.workers.dev/sbge-status' -Headers @{'X-SBGE-Token'=$s} -TimeoutSec 10 -ErrorAction Stop
-    if ($r.StatusCode -eq 200) {
-        Add-Line 'ok' 'Облако (пульс)' 'ONLINE'
+
+# --- 2. Порты ---
+$ports = @{ 8090 = 'OTA-сервер'; 8010 = 'Silero TTS'; 8123 = 'Home Assistant'; 8787 = 'Inbox'; 11434 = 'Ollama' }
+$closed = @()
+foreach ($k in $ports.Keys) {
+    $c = Get-NetTCPConnection -LocalPort $k -State Listen -ErrorAction SilentlyContinue
+    if (-not $c) { $closed += ("$k ($($ports[$k]))") }
+}
+if ($closed.Count -eq 0) {
+    Add-Line 'ok' 'Порты' '8090, 8010, 8123, 8787, 11434 слушают'
+} else {
+    Add-Line 'fail' 'Порты' ('закрыты: ' + ($closed -join ', '))
+    $blockers.Add('Не слушают порты: ' + ($closed -join ', '))
+}
+
+# --- 3. Мост: живость туннеля к облаку ---
+$hb = Join-Path $root 'logs\mcp_pipe.heartbeat'
+if (Test-Path $hb) {
+    $age = [int]((Get-Date) - (Get-Item $hb).LastWriteTime).TotalSeconds
+    if ($age -le 60) {
+        Add-Line 'ok' 'Мост (heartbeat)' ("возраст $age с")
     } else {
-        Add-Line 'fail' 'Облако (пульс)' ('HTTP ' + $r.StatusCode)
+        Add-Line 'fail' 'Мост (heartbeat)' ("устарел: $age с")
+        $blockers.Add("Heartbeat моста устарел ($age с) — мост не держит облако.")
+    }
+} else {
+    Add-Line 'fail' 'Мост (heartbeat)' 'файла нет'
+    $blockers.Add('Нет файла logs\mcp_pipe.heartbeat — труба не работала.')
+}
+$pipeLog = Join-Path $root 'logs\mcp_pipe.log'
+if (Test-Path $pipeLog) {
+    $lastOk = (Select-String -Path $pipeLog -Pattern 'Подключено к XiaoZhi' -ErrorAction SilentlyContinue | Select-Object -Last 1)
+    if ($lastOk) { Add-Line 'ok' 'Мост: подключение' $lastOk.Line.Trim() } else { Add-Line 'warn' 'Мост: подключение' 'в журнале нет строк подключения' }
+}
+
+# --- 4. Облако: пульс и состояние ---
+$envFile = Join-Path $root '.env'
+$secret = ''
+if (Test-Path $envFile) {
+    $m = Select-String -Path $envFile -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=\s*(.+)$'
+    if ($m) { $secret = $m.Matches.Groups[1].Value.Trim() }
+}
+$vps = ''
+if (Test-Path $envFile) {
+    $m2 = Select-String -Path $envFile -Pattern '^CLOUD_VPS_URL\s*=\s*(.+)$'
+    if ($m2) { $vps = $m2.Matches.Groups[1].Value.Trim().TrimEnd('/') }
+}
+if ($secret -and $vps) {
+    try {
+        $st = Invoke-RestMethod -Uri "$vps/sbge-status" -Headers @{ 'X-SBGE-Token' = $secret } -TimeoutSec 20
+        if ($st.status -eq 'ONLINE' -and $st.age_min -lt 2) {
+            Add-Line 'ok' 'Облако (пульс)' ("status=$($st.status), возраст $($st.age_ms) мс")
+        } else {
+            Add-Line 'warn' 'Облако (пульс)' ("status=$($st.status), возраст $($st.age_min) мин")
+            $warnings.Add('Облако видит пульс с задержкой — проверьте мост.')
+        }
+    } catch {
+        Add-Line 'fail' 'Облако (пульс)' ('нет ответа: ' + $_.Exception.Message)
         $blockers.Add('Облачный сторож не отвечает — тревоги и пульс не работают.')
     }
-} catch {
-    Add-Line 'fail' 'Облако (пульс)' ('нет ответа: ' + $_.Exception.Message)
-    $blockers.Add('Облачный сторож не отвечает — тревоги и пульс не работают.')
+} else {
+    Add-Line 'warn' 'Облако (пульс)' 'нет CLOUD_HEARTBEAT_SECRET или CLOUD_VPS_URL в .env'
 }
 
 # --- 5. Docker ---

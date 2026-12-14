@@ -23,7 +23,18 @@ if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERR] Тесты не пройдены! Синхронизация остановлена." -ForegroundColor Red
     exit 1
 }
-
+Write-Host "`n[1b/5] Линтер документации (lint_docs.ps1)..." -ForegroundColor Yellow
+pwsh -NoProfile -ExecutionPolicy Bypass -File "$root\tools\lint_docs.ps1"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERR] Документация не прошла линтер. Синхронизация остановлена." -ForegroundColor Red
+    exit 1
+}
+Write-Host "`n[1c/5] Проверка фактов (check_docs.ps1)..." -ForegroundColor Yellow
+pwsh -NoProfile -ExecutionPolicy Bypass -File "$root\tools\check_docs.ps1"
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "[ERR] Факты в docs не соответствуют замерам. Синхронизация остановлена." -ForegroundColor Red
+    exit 1
+}
 Write-Host "`n[2/5] Перезапуск фонового моста (bridge_watchdog.py)..." -ForegroundColor Yellow
 Get-CimInstance Win32_Process | Where-Object {
     ($_.Name -match "python") -and ($_.CommandLine -match "bridge_watchdog|mcp_pipe|ntfy_inbox_listener|esp32_serial_logger|pc_agent")
@@ -127,5 +138,6 @@ if ($GitPush) {
 } else {
     Write-Host "`n[4/5] GitHub Push пропущен (запустите с флагом -GitPush для отправки в облако)." -ForegroundColor DarkGray
 }
+
 
 Write-Host "`n[5/5] СИНХРОНИЗАЦИЯ УСПЕШНО ЗАВЕРШЕНА!" -ForegroundColor Green

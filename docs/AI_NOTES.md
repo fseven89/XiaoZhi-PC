@@ -54,7 +54,7 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 
 | Файл/папка | Что это | Когда копать |
 |---|---|---|
-| `pc_agent.py` | Ядро ПК-агента: 40 MCP-тулов, redline, бэкапы, Telegram/ntfy | логика агента, тулы, безопасность |
+| `pc_agent.py` | Ядро ПК-агента: 45 MCP-тулов, redline, бэкапы, Telegram/ntfy | логика агента, тулы, безопасность |
 | `mcp_pipe.py` | Мост облако↔ПК: async-трубы stdin/stdout↔WebSocket | разрыв связи, трубы, heartbeat |
 | `bridge_watchdog.py` | Сторож: следит за контуром, перезапускает, пульс в облако | контур лежит, автоперезапуск |
 | `redline_guard.py` | Фильтр точки невозврата + DLP (секреты наружу) | блокировки команд, подтверждение кодом |
@@ -198,7 +198,7 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 - `ARCHITECTURE.md`: порты — сноска «замер 20:00 = закрыты, после 20:03 = LISTEN, замер 11.12 = все LISTEN».
 - `FACT_BASE_2026-12-04.md`: число тулов 42/16/15, MemTest86 (Kingston нестабильна), `build_johnny_fw.ps1` (рабочий скрипт), порты после 20:03.
 - `AI_NOTES.md`: добавлен открытый вопрос «два каскада ИИ».
-- `INSTRUCTION_FOR_DUMMIES.md`: pytest 31/31, 42 инструмента, wake word (патч применён), MemTest86 (Kingston нестабильна), WHEA 28.
+- `INSTRUCTION_FOR_DUMMIES.md`: pytest 31/31, 45 инструментов, wake word (патч применён), MemTest86 (Kingston нестабильна), WHEA 28.
 - `OTA_SAFETY_NOTES.md`: «Added» → «⏳ Запланировано» (тело больше не противоречит шапке).
 - `PROJECT_FILES_GUIDE.md`: каскад (Ollama первый), 42, 31, ротация `johnny_audit.jsonl`, клон удалён.
 - `VISION_AI.md`: этап 0 (RMA), 1 и 2 — сделано.

@@ -327,7 +327,7 @@ flowchart TB
     subgraph PC["💻 КОНТУР 3: ПК-Узел C:\XiaoZhi-PC"]
         WD["bridge_watchdog.py<br/>мютекс v10 + OTA :8090<br/>+ auto-heal Ollama"]
         PIPE["mcp_pipe.py<br/>WSS ↔ stdio мост"]
-        AGENT["pc_agent.py<br/>42 MCP-tools"]
+        AGENT["pc_agent.py<br/>45 MCP-tools"]
         RL["redline_guard.py<br/>DLP + 4-значный код"]
         SBGE["failover_power_grid.py<br/>ИТ-СБГЭ: 4 уровня"]
         INBOX["ntfy_inbox_listener.py<br/>TG + ntfy + :8787"]

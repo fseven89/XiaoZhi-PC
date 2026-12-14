@@ -1,6 +1,6 @@
 # XiaoZhi-PC — заметка для ИИ-ассистента (читать первой)
 
-> Статус: 🟡 живой · Обновлено: 2026-12-12
+> Статус: 🟡 живой · Обновлено: 2026-12-13
 
 Обновлено: 2026-12-04 23:30. Этот файл прикладывается в начале каждой сессии. Правду о состоянии дают **замеры**, а не документы и не отчёты ИИ.
 
@@ -157,6 +157,24 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **Решение:** **игнорировать** (вариант 1). Заикание — редко (1 раз в несколько диалогов). Если станет критично — **попробовать WebSocket** (вариант 2, **серверная** настройка, **не** прошивка).
 
+
+## ✅ Итог 13.12.2026 — сеть, разгрузка ПК, предполётная проверка
+
+**Сеть:**
+- **Xiaomi 4A (192.168.0.8):** 5 ГГц ширина `auto → 80 МГц`, канал **149** зафиксирован (ч/з API `xqnetwork/set_all_wifi`; ширина применяется **только при явном канале** — с `auto` роутер запрос принимает, но игнорирует). SSID/пароль/шифрование не менялись.
+- **RV6699:** 2,4 ГГц канал `auto → 6`; DHCP-резервации: ноутбук `.6`, ESP32-S3 `.7`.
+- Карта сети — `docs/NETWORK.md` (ссылка в README). ⚠️ В итоге 12.12 записано «ширину 5 ГГц не меняли» — теперь **изменено** (80 МГц).
+
+**Разгрузка ПК:**
+- Службы → **Disabled:** `GameInputRedistService`, `GamingServices`, `GamingServicesNet`, `ImControllerService`, `FvSvc`, `DiagTrack`, `WerSvc`, `PcaSvc`, `TrkWks`, `DusmSvc`, `MapsBroker`, `WMPNetworkSvc`, `InstallService`, `stisvc`, `SysMain`; → **Manual:** `ClickToRunSvc`, `NvContainerLocalSystem`.
+- Убран автозапуск `MicrosoftEdgeAutoLaunch`; выключены «Виджеты» и подсказки Windows. Defender: исключение `C:\XiaoZhi-PC`. `.wslconfig`: `autoMemoryReclaim=gradual`, `sparseVhd=true`.
+- Скрипты (все с `-Rollback`): `tools/trim_background.ps1`, `tools/disable_gaming_services.ps1`, `tools/optimize_more.ps1`; бэкапы конфигов — в `backups\`. **Не трогали:** Tailscale, RustDesk, Docker, Defender.
+
+**Предполётная проверка (13.12 06:31, elevated):**
+- ✅ 5 синглтонов · 5 портов (8090/8010/8123/8787/11434) · мост+облако XiaoZhi · 3 контейнера · COM6+телеметрия (SRAM 128 423, АКБ 100 %) · паник нет · питание от сети · диск 130 ГБ · бэкапы · автозапуск Running.
+- ⚠️ Ложный `[FAIL] Синглтоны` при **неэлевированном** preflight — он не читает `CommandLine` процессов контура. Запускать `preflight_johnny.ps1` **от администратора**.
+- **БЛОКЕР (вне дома):** ❌ Cloudflare Worker `blue-pond-f7d4.justmiker.workers.dev` не отвечает (`/sbge-heartbeat`, `/sbge-status` виснут; TCP 443 открыт) → пульс и тревоги ntfy **не работают**. Лечится передеплоем `cloudflare/worker.js` (`npx wrangler login && npx wrangler deploy`); CF-токена в `.env` нет.
+- Открыто: Git 3 незакоммичено; `workspace/SERVER_OPTIONS_REPORT.md` — обзор вариантов сервера (не проект).
 
 ## ✅ Итог 17.12.2026 — P2.12, P2.13 (3/4), P2.14, INSTRUCTION (13 + 0)
 

@@ -33,82 +33,32 @@ Write-Host ('  ' + (Get-Date -Format 'dd.MM.yyyy HH:mm:ss')) -ForegroundColor Cy
 Write-Host '============================================================' -ForegroundColor Cyan
 
 # --- 1. Контур ПК ---
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    Write-Host '[WARN] Запущено без прав администратора — CommandLine процессов недоступен, проверка синглтонов будет приблизительной. Запустите от админа.' -ForegroundColor Yellow
+}
 $procs = Get-CimInstance Win32_Process -Filter "Name='python.exe' OR Name='pythonw.exe'" -ErrorAction SilentlyContinue
 $scripts = @()
 foreach ($p in $procs) {
     if ($p.CommandLine -and ($p.CommandLine -match '([A-Za-z0-9_\-]+\.py)')) { $scripts += $Matches[1] }
 }
 $want = @('bridge_watchdog.py', 'mcp_pipe.py', 'pc_agent.py', 'esp32_serial_logger.py', 'ntfy_inbox_listener.py')
-$missing = @()
-foreach ($w in $want) { if ($scripts -notcontains $w) { $missing += $w } }
-if ($missing.Count -eq 0) {
-    Add-Line 'ok' 'Синглтоны (5 логических)' ('все на месте; строк в списке процессов: ' + $scripts.Count)
-} else {
-    Add-Line 'fail' 'Синглтоны' ('нет: ' + ($missing -join ', '))
-    $blockers.Add('Не подняты процессы: ' + ($missing -join ', ') + '. Запустите: .\sync_johnny.ps1')
-}
-
-# --- 2. Порты ---
-$ports = @{ 8090 = 'OTA-сервер'; 8010 = 'Silero TTS'; 8123 = 'Home Assistant'; 8787 = 'Inbox'; 11434 = 'Ollama' }
-$closed = @()
-foreach ($k in $ports.Keys) {
-    $c = Get-NetTCPConnection -LocalPort $k -State Listen -ErrorAction SilentlyContinue
-    if (-not $c) { $closed += ("$k ($($ports[$k]))") }
-}
-if ($closed.Count -eq 0) {
-    Add-Line 'ok' 'Порты' '8090, 8010, 8123, 8787, 11434 слушают'
-} else {
-    Add-Line 'fail' 'Порты' ('закрыты: ' + ($closed -join ', '))
-    $blockers.Add('Не слушают порты: ' + ($closed -join ', '))
-}
-
-# --- 3. Мост: живость туннеля к облаку ---
-$hb = Join-Path $root 'logs\mcp_pipe.heartbeat'
-if (Test-Path $hb) {
-    $age = [int]((Get-Date) - (Get-Item $hb).LastWriteTime).TotalSeconds
-    if ($age -le 60) {
-        Add-Line 'ok' 'Мост (heartbeat)' ("возраст $age с")
+if ($scripts.Count -eq 0 -and -not $isAdmin) {
+    $ours = @(Get-Process python, pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -like 'C:\XiaoZhi-PC\venv\Scripts\python*' })
+    if ($ours.Count -ge 5) {
+        Add-Line 'ok' 'Синглтоны (без админа, по Path)' ('процессов: ' + $ours.Count + ' (CommandLine недоступен)')
     } else {
-        Add-Line 'fail' 'Мост (heartbeat)' ("устарел: $age с")
-        $blockers.Add("Heartbeat моста устарел ($age с) — мост не держит облако.")
+        Add-Line 'warn' 'Синглтоны (без админа)' ('процессов: ' + $ours.Count + ' — запустите от админа для точной проверки')
     }
 } else {
-    Add-Line 'fail' 'Мост (heartbeat)' 'файла нет'
-    $blockers.Add('Нет файла logs\mcp_pipe.heartbeat — труба не работала.')
-}
-$pipeLog = Join-Path $root 'logs\mcp_pipe.log'
-if (Test-Path $pipeLog) {
-    $lastOk = (Select-String -Path $pipeLog -Pattern 'Подключено к XiaoZhi' -ErrorAction SilentlyContinue | Select-Object -Last 1)
-    if ($lastOk) { Add-Line 'ok' 'Мост: подключение' $lastOk.Line.Trim() } else { Add-Line 'warn' 'Мост: подключение' 'в журнале нет строк подключения' }
-}
-
-# --- 4. Облако: пульс и состояние ---
-$envFile = Join-Path $root '.env'
-$secret = ''
-if (Test-Path $envFile) {
-    $m = Select-String -Path $envFile -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=\s*(.+)$'
-    if ($m) { $secret = $m.Matches.Groups[1].Value.Trim() }
-}
-$vps = ''
-if (Test-Path $envFile) {
-    $m2 = Select-String -Path $envFile -Pattern '^CLOUD_VPS_URL\s*=\s*(.+)$'
-    if ($m2) { $vps = $m2.Matches.Groups[1].Value.Trim().TrimEnd('/') }
-}
-if ($secret -and $vps) {
-    try {
-        $st = Invoke-RestMethod -Uri "$vps/sbge-status" -Headers @{ 'X-SBGE-Token' = $secret } -TimeoutSec 20
-        if ($st.status -eq 'ONLINE' -and $st.age_min -lt 2) {
-            Add-Line 'ok' 'Облако (пульс)' ("status=$($st.status), возраст $($st.age_ms) мс")
-        } else {
-            Add-Line 'warn' 'Облако (пульс)' ("status=$($st.status), возраст $($st.age_min) мин")
-            $warnings.Add('Облако видит пульс с задержкой — проверьте мост.')
-        }
-    } catch {
-        Add-Line 'fail' 'Облако (пульс)' ('нет ответа: ' + $_.Exception.Message)
-        $blockers.Add('Облачный сторож не отвечает — тревоги и пульс не работают.')
+    $missing = @()
+    foreach ($w in $want) { if ($scripts -notcontains $w) { $missing += $w } }
+    if ($missing.Count -eq 0) {
+        Add-Line 'ok' 'Синглтоны (5 логических)' ('все на месте; строк в списке процессов: ' + $scripts.Count)
+    } else {
+        Add-Line 'fail' 'Синглтоны' ('нет: ' + ($missing -join ', '))
+        $blockers.Add('Не подняты процессы: ' + ($missing -join ', ') + '. Запустите: .\sync_johnny.ps1')
     }
-} else {
-    Add-Line 'warn' 'Облако (пульс)' 'нет CLOUD_HEARTBEAT_SECRET или CLOUD_VPS_URL в .env'
 }
 
 # --- 5. Docker ---

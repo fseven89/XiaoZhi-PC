@@ -44,12 +44,7 @@ foreach ($p in $procs) {
 }
 $want = @('bridge_watchdog.py', 'mcp_pipe.py', 'pc_agent.py', 'esp32_serial_logger.py', 'ntfy_inbox_listener.py')
 if ($scripts.Count -eq 0 -and -not $isAdmin) {
-    $ours = @(Get-Process python, pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -like 'C:\XiaoZhi-PC\venv\Scripts\python*' })
-    if ($ours.Count -ge 5) {
-        Add-Line 'ok' 'Синглтоны (без админа, по Path)' ('процессов: ' + $ours.Count + ' (CommandLine недоступен)')
-    } else {
-        Add-Line 'warn' 'Синглтоны (без админа)' ('процессов: ' + $ours.Count + ' — запустите от админа для точной проверки')
-    }
+    Add-Line 'warn' 'Синглтоны (без админа)' 'CommandLine недоступен — запустите от админа для точной проверки'
 } else {
     $missing = @()
     foreach ($w in $want) { if ($scripts -notcontains $w) { $missing += $w } }

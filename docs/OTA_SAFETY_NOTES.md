@@ -7,7 +7,7 @@
 >
 > Этот документ описывает **замысел**, а не текущее состояние. Готовый патч —
 > `tools/patch_stage2_firmware.py`, правка 2 (RAII-обёртка, выставляющая флаг).
-> См. `FACT_BASE_2026-12-04.md`, разделы 14 и 20.
+> См. `archive/FACT_BASE_2026-12-04.md`, разделы 14 и 20.
 
 # OTA Safety — reentrancy protection notes
 

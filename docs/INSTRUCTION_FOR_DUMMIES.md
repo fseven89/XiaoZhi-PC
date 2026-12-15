@@ -215,7 +215,7 @@ Get-Content C:\XiaoZhi-PC\logs\esp32_live.log -Tail 30
 | `DEV_RULES.md` | Правила разработки (что можно и нельзя) |
 | `AI_NOTES.md` | Живой контекст: решения, открытые вопросы, итоги |
 | `INSTRUCTION_FOR_DUMMIES.md` | Этот документ — для чайников |
-| `FACT_BASE_2026-12-04.md` | Замеры и факты (числа с источниками) |
+| `archive/FACT_BASE_2026-12-04.md` | Замеры 04.12 (числа с источниками, 📦) |
 | `archive/AUDIT_2026-12-04.md` | Аудит безопасности |
 | `VOICE_TEST_SCENARIO.md` | Сценарий голосового теста |
 | `OTA_SAFETY_NOTES.md` | Заметки по безопасности OTA |
@@ -391,7 +391,7 @@ C:\XiaoZhi-PC\
 │   ├── ARCHITECTURE.md            #   карта ответственности
 │   ├── DEV_RULES.md               #   30 правил
 │   ├── DOC_STANDARD.md            #   стандарт оформления
-│   ├── FACT_BASE_2026-12-04.md    #   замеры (45 тулов, Kingston)
+│   ├── FACT_BASE_2026-12-04.md    #   замеры 04.12 (📦 архив)
 │   ├── HARDWARE_PASSPORT.md       #   пины, GPIO 21 — hold
 │   ├── INSTRUCTION_FOR_DUMMIES.md #   этот файл
 │   ├── ROADMAP.md                 #   P0–P3 (P0.2 ✅, P1.13 ✅)
@@ -488,7 +488,7 @@ sequenceDiagram
 
 ---
 
-**Схема актуальна** на **11.12.2026**. **Источники:** `ARCHITECTURE.md`, `FACT_BASE_2026-12-04.md`, `HARDWARE_PASSPORT.md`.
+**Схема актуальна** на **11.12.2026**. **Источники:** `ARCHITECTURE.md`, `FACTS_GENERATED.md`, `HARDWARE_PASSPORT.md`.
 
 
 ## 13. Git и коммиты (как сохранять изменения)

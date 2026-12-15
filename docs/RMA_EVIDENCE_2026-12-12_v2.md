@@ -64,7 +64,7 @@
 ## 7. Связанные файлы
 
 - docs/AI_NOTES.md — раздел 7 (открытые вопросы).
-- docs/FACT_BASE_2026-12-04.md — замеры (WHEA, BIOS).
+- docs/archive/FACT_BASE_2026-12-04.md — замеры (WHEA, BIOS).
 - docs/HARDWARE_PASSPORT.md — железо.
 - workspace/rma_whea_events_0412_1012.csv — WHEA события.
 - workspace/kingston_rma_evidence.zip — RMA доказательства.

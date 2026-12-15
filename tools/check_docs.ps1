@@ -1,4 +1,4 @@
-# tools/check_docs.ps1
+﻿# tools/check_docs.ps1
 # Проверяет: тулы, johnny-tuned, WHEA, RMA, кодировку. exit 0 = ок, 1 = есть расхождения.
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot

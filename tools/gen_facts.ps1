@@ -38,7 +38,7 @@ $tpl = @'
 | WHEA 47 за 48ч | __WHEA__ |
 
 ## Связанные файлы
-- Ссылаются на этот файл вместо дублирования цифр: `README.md`, `docs/ROADMAP.md`, `docs/FACT_BASE_2026-12-04.md`, `docs/MASTER_FACTS.md`.
+- Ссылаются на этот файл вместо дублирования цифр: `README.md`, `docs/ROADMAP.md`. Снимки замеров — `docs/archive/FACT_BASE_2026-12-04.md`, `docs/archive/MASTER_FACTS.md`.
 '@
 $md = $tpl.Replace('__DATE__',$date).Replace('__TS__',$ts).Replace('__TOOLS__',"$tools").Replace('__BRANCH__',"$branch").Replace('__COMMIT__',"$commit").Replace('__VENV__',"$venv").Replace('__SVC__',"$svc").Replace('__CONT__',"$containers").Replace('__MCOUNT__',"$modelsCount").Replace('__MODELS__',"$models").Replace('__HA__',"$haVer").Replace('__WHEA__',"$whea")
 [IO.File]::WriteAllText((Join-Path $root 'docs\FACTS_GENERATED.md'), $md, (New-Object Text.UTF8Encoding($false)))

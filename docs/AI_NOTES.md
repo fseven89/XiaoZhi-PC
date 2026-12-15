@@ -41,7 +41,7 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 | Вопрос | Документ |
 |---|---|
 | Кто за что отвечает, потоки, точки отказа, инварианты | `ARCHITECTURE.md` |
-| Все факты с источниками (замеры) | `FACT_BASE_2026-12-04.md` |
+| Живые факты (авто) | `FACTS_GENERATED.md` (снимок 04.12 — `archive/FACT_BASE_2026-12-04.md`) |
 | Состояние, дефекты, оценки по 10 критериям, оптимизации | `archive/AUDIT_2026-12-04.md` |
 | Все идеи и работы со статусами | `ROADMAP.md` |
 | Правила работы | `DEV_RULES.md` |
@@ -71,7 +71,7 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 | `backups/` | ZIP-бэкапы (ротация 5) + .bak файлов | откат, история |
 | `logs/` | Журналы: watchdog, audit, events | диагностика |
 | `workspace/` | Рабочая папка агента (MASTER_CONTEXT.md, notes.md) | слепок контекста |
-| `docs/` | Документация: AI_NOTES, FACT_BASE, AUDIT, README | контекст, факты |
+| `docs/` | Документация: AI_NOTES, ARCHITECTURE, README + archive | контекст, карта |
 
 ## 4. Состояние на 04.12.2026 23:30
 
@@ -185,7 +185,7 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 **Чистка:** `docs/RMA_EVIDENCE_2026-12-12.md` (v1, битая кодировка) → `docs/archive/`; ссылки в `ROADMAP.md`/`FILES_INDEX.md` обновлены.
 **Зафиксировано:** `DOC_STANDARD.md` §6 дополнен.
 **CI работает (✅ #5, 315aac8):** `.github/workflows/ci.yml` (windows-latest, checkout@v5/setup-python@v6) — Docs-as-Code + ruff(F821/E9) + pytest; на push в `main`/PR/вручную. Предыдущие №1–4 падали на шаге pytest — вылечено (портируемые пути, skip wake-word вне репо, `redline_guard` граница `>=`).
-**Волна 3:** реестр утверждений вынесен в `tools/claims.json` (9 пар; линтер читает файл). Консолидация: в архив ушли `MASTER_FACTS.md`, `PROJECT_FILES_GUIDE.md`, `AI_NOTES_ARCHIVE.md`, `AUDIT_2026-12-04.md`, `KNOWLEDGE_BASE.md` (docs 24→19; суть KB влита в `ARCHITECTURE` §1/§9 — «почему так» + `local_voice_server.py`/:8091); `DEV_RULES` §43 и все ссылки переведены на `FACTS_GENERATED.md`/`archive/`.
+**Волна 3:** реестр утверждений вынесен в `tools/claims.json` (9 пар; линтер читает файл). Консолидация: в архив ушли `MASTER_FACTS.md`, `PROJECT_FILES_GUIDE.md`, `AI_NOTES_ARCHIVE.md`, `AUDIT_2026-12-04.md`, `KNOWLEDGE_BASE.md`, `FACT_BASE_2026-12-04.md` (docs 24→18; суть KB влита в `ARCHITECTURE` §1/§9; роль живых фактов — `FACTS_GENERATED.md`, снимки в `archive/`); все ссылки переведены.
 **Гигиена контура:** `sync_johnny.ps1` — уникальный pytest basetemp (битая `%TEMP%\pytest-xz` ломала старт); `pytest.ini` — `asyncio_default_fixture_loop_scope=function`; pytest 31/31, sync завершён.
 
 **CI-фикс (15.12):** тесты читали абсолютный `C:\XiaoZhi-PC` → переведены на портируемый `Path(__file__).parents[1]` (`tests/conftest.py`, `tests/test_p15_coverage.py`); wake-word тест — `skip`, если нет `xiaozhi-esp32`; `redline_guard.verify_confirmation` — граница `>` → `>=` (детерминированное истечение при `ttl=0`).

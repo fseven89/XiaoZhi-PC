@@ -1,7 +1,7 @@
 # XiaoZhi-PC requirements.txt — прямые зависимости (P0.3)
-# Сгенерировано 07.12.2026 из фактического venv (Python 3.15, Windows)
-# Установка: pip install -r requirements.txt
-# Проверка: pytest tests/ (24 теста должны пройти)
+# Сгенерировано 07.12.2026 из фактического venv (Python 3.15, Windows); обновлено 15.12.2026
+# Установка: pip install -r requirements.txt  (точный слепок: pip install -r requirements.lock.txt)
+# Проверка: pytest tests/ (31 тест должен пройти)
 
 # === Ядро MCP-сервера и моста ===
 mcp==2.3.0

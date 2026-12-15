@@ -161,7 +161,7 @@
 | `xiaozhi-esp32/main/idf_component.yml` | Зависимости (74) |
 | `xiaozhi-esp32/partitions/v2/16m.csv` | Разметка флеша |
 | `docker-compose.yml` | Docker (HA, Silero, sandbox) |
-| `requirements.txt` | Python-зависимости (35) |
+| `requirements.txt` + `requirements.lock.txt` | Python-зависимости: прямые (пины) + полный слепок venv |
 | `.gitignore` | Игнор (временные файлы) |
 | `.github/workflows/ci.yml` | CI (Docs-as-Code + ruff + pytest), windows-latest |
 | `.gitattributes` | `* text=auto eol=lf` |

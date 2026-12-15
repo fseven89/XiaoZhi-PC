@@ -184,6 +184,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **Netlify — что ещё можно (15.12, внесено в ROADMAP P3.27–P3.33):** заменить Worker целиком (Functions + Blobs + Scheduled Function: пульс, `/sbge-status`, cron-тревога); статус-страница «Джонни» с телефона; фото-инбокс вне дома; фан-аут уведомлений (Telegram+ntfy+e-mail); документация как сайт; релеи для других блокировок (шаблон `tg.mjs`); Telegram-webhook вместо polling. Лимиты free: cron ≥ 1 мин, функция ≤ 30 с, расписания — только на publish-деплое.
 
+**Блок P0 + P1.9 (15.12):** **P0.3 закрыт** — `requirements.txt` (прямые, точные пины) + новый `requirements.lock.txt` (`pip freeze`, 81 пакет, Python 3.15); версии ядра сходятся, pytest 31/31. **P0.4/P0.6/P0.9 — уже сделаны в коде** (проверено, ROADMAP отражает): `build_johnny_fw.ps1` — рабочий скрипт (`docker compose --profile firmware ... -D SDKCONFIG=/project/sdkconfig.docker build`); атомарная запись `os.replace` в `self_learning_engine.py`/`failover_power_grid.py`; лок сторожа заменён именованным мютексом v10 (08.12). **P1.9 закрыт** — fallback `TELEGRAM_API_BASE` = `https://api.telegram.org` в обоих местах.
+
 ## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
 
 **Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).

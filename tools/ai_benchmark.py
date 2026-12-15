@@ -53,7 +53,7 @@ def providers():
     cf_url = os.getenv("LLM_BASE_URL", "").strip()
     cf_key = os.getenv("LLM_API_KEY", "").strip()
     if cf_url and cf_key:
-        out.append(("Cloudflare llama-3.1-8b", cf_url, cf_key, os.getenv("LLM_MODEL", "@cf/meta/llama-3.1-8b-instruct").strip(), "free"))
+        out.append(("Cloudflare llama-3.3-70b", cf_url, cf_key, os.getenv("LLM_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast").strip(), "free"))
     pa_url = os.getenv("DEEPSEEK_BASE_URL", "").strip()
     pa_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
     if pa_url and pa_key:

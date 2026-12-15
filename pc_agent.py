@@ -799,7 +799,7 @@ def _call_gemini_proxy(sys_prompt: str, user_prompt: str, temp: float = 0.3) -> 
     inputs = [
         ("cloudflare", os.getenv("LLM_BASE_URL", "").strip(),
          os.getenv("LLM_API_KEY", "").strip(),
-         [os.getenv("LLM_MODEL", "@cf/meta/llama-3.1-8b-instruct").strip()]),
+         [os.getenv("LLM_MODEL", "@cf/meta/llama-3.3-70b-instruct-fp8-fast").strip()]),
         ("proxyapi", os.getenv("DEEPSEEK_BASE_URL", "").strip() or "https://api.proxyapi.ru/openai/v1/chat/completions",
          os.getenv("DEEPSEEK_API_KEY", "").strip(),
          [os.getenv("DEEPSEEK_MODEL", "gpt-4o-mini").strip()]),

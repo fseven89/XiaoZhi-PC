@@ -190,7 +190,7 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **CI-фикс (15.12):** тесты читали абсолютный `C:\XiaoZhi-PC` → переведены на портируемый `Path(__file__).parents[1]` (`tests/conftest.py`, `tests/test_p15_coverage.py`); wake-word тест — `skip`, если нет `xiaozhi-esp32`; `redline_guard.verify_confirmation` — граница `>` → `>=` (детерминированное истечение при `ttl=0`).
 
-**Бенчмарк ИИ (15.12):** `tools/ai_benchmark.py` → `workspace/ai_benchmark_2026-12-15.json`. Код 3/3 у обеих; анализ — точен `gpt-4o-mini` (локальная ошиблась); фактология WHEA — точнее локальная. **Находка: Ввод №1 (Cloudflare) = HTTP 410 Gone** → каскад молча идёт на платный ProxyAPI (ROADMAP P2.11).
+**Бенчмарк ИИ (15.12):** `tools/ai_benchmark.py` → `workspace/ai_benchmark_2026-12-15.json`. **Находка и фикс: Ввод №1 (Cloudflare) отдавал HTTP 410 — модель `llama-3.1-8b-instruct` снята.** Переключён на бесплатный `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (`.env` + дефолт в `pc_agent.py`) — теперь **3/3 на всех задачах** наравне с платным gpt-4o-mini. Локальная — 0/2 на анализе лога.
 
 ## ✅ Итог 13.12.2026 — сеть, разгрузка ПК, предполётная проверка
 

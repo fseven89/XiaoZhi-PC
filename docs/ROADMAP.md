@@ -71,7 +71,7 @@
 | P2.8 | **✅ Закрыт 17.12.2026:** `docs/RMA_EVIDENCE_2026-12-12_v2.md` — Kingston Fury 3200 (WHEA 47, Kernel-Power 41, BIOS, MemTest86). | — |
 | P2.9 | **✅ Закрыт 16.12.2026:** `except: pass` — **0** в корне/tools/tests (все заменены на логирование или best-effort с комментарием). | — |
 | P2.10 | **✅ Закрыт 16.12.2026:** `vpn-config` (sing-box) — **не используется** (служба/процесс/autostart — **нет**). Оставлен как заготовка. | — |
-| P2.11 | **✅ Закрыт 15.12.2026:** `docs/AI_BENCHMARK_2026-12-16.md` — замер 3 моделей × 3 задач (`tools/ai_benchmark.py`). Находка: **Ввод №1 Cloudflare = HTTP 410 Gone** → каскад молча уходит на платный ProxyAPI. | решить по Вводу №1 |
+| P2.11 | **✅ Закрыт 15.12.2026:** `docs/AI_BENCHMARK_2026-12-16.md` — замер 3 моделей × 3 задач. Находка: Ввод №1 (Cloudflare) отдавал **HTTP 410 (модель снята)** → каскад молча шёл на платный ProxyAPI. **Исправлено:** `LLM_MODEL` → `@cf/meta/llama-3.3-70b-instruct-fp8-fast` (free, 3/3 на всех задачах). | нужен рестарт контура |
 | P2.12 | **✅ Закрыт 17.12.2026:** `docs/RUNBOOK.md` — перезапуск контура, откат прошивки, диагностика WHEA, preflight, быстрая проверка. | — |
 | P2.13 | **✅ Частично (17.12.2026):** `pc_get_token_usage` (29), `docker_container_stats` (18), `ha_set_automation` (31) — **добавлены**. `tuya_local_control` — **отложен** (Tuya protocol, риск для HA). | текущие 45 тулов (было 42) |
 | P2.14 | **✅ Закрыт 11.12.2026:** дубль monkeypatch.setattr в 	test_local_skipped_when_prefer_local_false **удалён** (один setattr — строка 64). | — |

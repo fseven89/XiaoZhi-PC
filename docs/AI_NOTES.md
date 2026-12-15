@@ -186,6 +186,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **Блок P0 + P1.9 (15.12):** **P0.3 закрыт** — `requirements.txt` (прямые, точные пины) + новый `requirements.lock.txt` (`pip freeze`, 81 пакет, Python 3.15); версии ядра сходятся, pytest 31/31. **P0.4/P0.6/P0.9 — уже сделаны в коде** (проверено, ROADMAP отражает): `build_johnny_fw.ps1` — рабочий скрипт (`docker compose --profile firmware ... -D SDKCONFIG=/project/sdkconfig.docker build`); атомарная запись `os.replace` в `self_learning_engine.py`/`failover_power_grid.py`; лок сторожа заменён именованным мютексом v10 (08.12). **P1.9 закрыт** — fallback `TELEGRAM_API_BASE` = `https://api.telegram.org` в обоих местах.
 
+**INSTRUCTION_FOR_DUMMIES сжат (15.12):** 38,1 → **17,5 КБ** (533 → 292 строки). Оставлены: §0 словарик терминов, §1–§4 (что это / три контура / карта канона / «если коротко»), §12 диаграммы (на неё ссылается README — анкер сохранён) и §13 git. Разделы 6–11 удалены как дубли канона (нумерация намеренно не сплошная), §12.2/§12.3 сжаты до ссылок на `ARCHITECTURE` §4 и `FILES_INDEX`. Поправлены ссылки-потребители: `DEV_RULES` (26 + проверки), `RUNBOOK` §6, `FILES_INDEX`. Бэкап: `backups\INSTRUCTION_FOR_DUMMIES.20261215-215325.md`.
+
 ## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
 
 **Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).

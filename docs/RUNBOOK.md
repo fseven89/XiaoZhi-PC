@@ -105,7 +105,7 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 
 ## 6. Связанные файлы
 
-- `docs/INSTRUCTION_FOR_DUMMIES.md` — раздел 8 (что может сломаться и где смотреть).
+- `docs/ARCHITECTURE.md` — §7 «Карта журналов: где искать причину».
 - `docs/AI_NOTES.md` — раздел 7 (открытые вопросы).
 - `tools/preflight_johnny.ps1` — предполётная проверка.
 - `sync_johnny.ps1` — единая синхронизация.

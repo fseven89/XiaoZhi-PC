@@ -46,6 +46,7 @@
 | `claims.json` | Реестр взаимоисключающих утверждений (для `lint_docs`) | при новом противоречии |
 | `ai_benchmark.py` | Бенчмарк моделей (3 задачи × 3 модели, замер) | при смене моделей |
 | `cf_models_check.py` | Проверка Ввода №1 Cloudflare (жива ли модель, 410) | при сбоях ИИ-каскада |
+| `netlify/` | Релей Telegram → Bot API (Netlify Function + `README`) | при смене релея |
 | `gen_facts.ps1` | Генерирует `docs/FACTS_GENERATED.md` из замеров | при изменении живых цифр |
 | `rotate_ainotes.ps1` | Ротация сессий `AI_NOTES.md` → архив (dry-run по умолч.) | когда AI_NOTES пухнет |
 | `install_hooks.ps1` + `githooks/pre-commit` | Версионируемый git-hook (Docs-as-Code + секреты + ruff/pytest) | после клона репозитория |

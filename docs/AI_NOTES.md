@@ -180,6 +180,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **➡️ Решение выбрано (15.12, бесплатно, без домена и VPS):** замер доступности с домашнего хоста — `netlify.app` ✅, `hc-ping.com` ✅, `onrender.com`/`railway.app`/`github.io` ✅, а `workers.dev`/`pages.dev`/`vercel.app`/`fly.dev` ❌. Значит: **Telegram → релей на Netlify Functions** (`netlify/functions/tg.mjs`, прозрачный прокси в Bot API), **тревога → healthchecks.io** (dead-man's-switch вместо пульса в Worker). Файлы готовы, ждут деплоя владельцем (аккаунт Netlify бесплатный). Локальный обход DPI фрагментацией ClientHello — проверен, **не работает** (см. сессию 15.12).
 
+**✅ Telegram восстановлен (15.12):** релей задеплоен — `https://johnny-tg-relay.netlify.app` (Netlify Function `netlify/functions/tg.mjs`, деплой через `netlify deploy --prod --dir .`). Проверено: `getMe` → 200 `ok:true` (`Xiaohzi_PC_bridge_bot`), тестовое сообщение доставлено (message_id 184). `.env`: `TELEGRAM_API_BASE` пере-keyed с воркера на релей. Заметка: Netlify-сайт по умолчанию был закрыт логином (account `sso_login`) — снято владельцем в Team settings → Visitor access. **Осталось:** тревога (healthchecks.io) + рестарт контура.
+
 ## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
 
 **Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).

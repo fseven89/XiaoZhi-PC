@@ -2,6 +2,7 @@
 # Module: Triple Inbox Listener (Telegram Bot via Cloudflare Worker + Local Wi-Fi 8787 + ntfy.sh)
 
 import os, time, json, datetime, threading, email, requests
+from urllib.parse import urlparse, parse_qs
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from dotenv import load_dotenv
 
@@ -15,6 +16,10 @@ NTFY_TOPIC = os.getenv("PHONE_NTFY_TOPIC", "").strip()
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TG_API_BASE = os.getenv("TELEGRAM_API_BASE", "https://" + "api.telegram.org").strip().rstrip("/")
 
+# P0.13: защита локального инбокса :8787 — токен (аудит 15.12.2026, M1) + лимит размера
+INBOX_UPLOAD_TOKEN = os.getenv("INBOX_UPLOAD_TOKEN", "").strip()
+INBOX_MAX_BYTES = 25 * 1024 * 1024
+
 
 def _log_inbox(msg: str):
     """Гигиена ошибок: лог в logs/inbox_listener.log вместо голого pass."""
@@ -24,6 +29,16 @@ def _log_inbox(msg: str):
             f.write(f"[{ts}] {msg}\n")
     except Exception:
         pass
+
+
+def _inbox_token_ok(path: str, headers) -> bool:
+    """P0.13: если INBOX_UPLOAD_TOKEN задан — требуем его (?k=<token> или заголовок X-Inbox-Token)."""
+    if not INBOX_UPLOAD_TOKEN:
+        return True
+    if (headers.get("X-Inbox-Token") or "").strip() == INBOX_UPLOAD_TOKEN:
+        return True
+    return parse_qs(urlparse(path).query).get("k", [""])[0] == INBOX_UPLOAD_TOKEN
+
 
 HTML_PAGE = """<!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -43,15 +58,31 @@ button{background:#fcee0a;color:#000;font-weight:bold;cursor:pointer}
 </form>STATUS_MSG</div></body></html>"""
 
 class LocalUploadHandler(BaseHTTPRequestHandler):
+    def _deny(self, code: int, msg: str):
+        _log_inbox(f"отказ {code}: {self.client_address[0]} {self.path} — {msg}")
+        self.send_response(code)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(f"{code} {msg}\n".encode("utf-8"))
+
     def do_GET(self):
+        if not _inbox_token_ok(self.path, self.headers):
+            self._deny(403, "Токен не принят")
+            return
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()
         self.wfile.write(HTML_PAGE.replace("STATUS_MSG", "").encode("utf-8"))
 
     def do_POST(self):
+        if not _inbox_token_ok(self.path, self.headers):
+            self._deny(403, "Токен не принят")
+            return
         ctype = self.headers.get("Content-Type", "")
-        clen = int(self.headers.get("Content-Length", 0))
+        clen = int(self.headers.get("Content-Length", 0) or 0)
+        if clen > INBOX_MAX_BYTES:
+            self._deny(413, f"Файл слишком большой: {clen} > {INBOX_MAX_BYTES} байт")
+            return
         body = self.rfile.read(clen)
         msg = ""
         if "multipart/form-data" in ctype:
@@ -205,6 +236,9 @@ def ntfy_loop():
             time.sleep(5)
 
 if __name__ == "__main__":
+    if not INBOX_UPLOAD_TOKEN:
+        print("[!] P0.13: INBOX_UPLOAD_TOKEN не задан — инбокс :8787 открыт всей сети")
+        _log_inbox("ПРЕДУПРЕЖДЕНИЕ: INBOX_UPLOAD_TOKEN не задан — инбокс :8787 открыт всей сети")
     threading.Thread(target=telegram_loop, daemon=True).start()
     threading.Thread(target=ntfy_loop, daemon=True).start()
     HTTPServer(("0.0.0.0", 8787), LocalUploadHandler).serve_forever()

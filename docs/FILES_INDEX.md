@@ -44,6 +44,7 @@
 | `check_docs.ps1` | Проверка фактов (тулы, `johnny-tuned`, WHEA, RMA) | перед коммитом `.md` |
 | `docs_check.ps1` | Одна команда: `lint_docs` + `check_docs` | перед коммитом `.md` |
 | `audit_project.ps1` | Аудит проекта: факты по 6 блокам → `workspace\audit_<дата>.json` | при аудите |
+| `firewall_scope_ports.ps1` | Порты контура — правила Allow только для Private-профиля (`-Apply`/`-Revert`, от админа) | при смене сети/портов |
 | `claims.json` | Реестр взаимоисключающих утверждений (для `lint_docs`) | при новом противоречии |
 | `ai_benchmark.py` | Бенчмарк моделей (3 задачи × 3 модели, замер) | при смене моделей |
 | `cf_models_check.py` | Проверка Ввода №1 Cloudflare (жива ли модель, 410) | при сбоях ИИ-каскада |

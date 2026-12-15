@@ -189,6 +189,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **INSTRUCTION_FOR_DUMMIES сжат (15.12):** 38,1 → **17,5 КБ** (533 → 292 строки). Оставлены: §0 словарик терминов, §1–§4 (что это / три контура / карта канона / «если коротко»), §12 диаграммы (на неё ссылается README — анкер сохранён) и §13 git. Разделы 6–11 удалены как дубли канона (нумерация намеренно не сплошная), §12.2/§12.3 сжаты до ссылок на `ARCHITECTURE` §4 и `FILES_INDEX`. Поправлены ссылки-потребители: `DEV_RULES` (26 + проверки), `RUNBOOK` §6, `FILES_INDEX`. Бэкап: `backups\INSTRUCTION_FOR_DUMMIES.20261215-215325.md`.
 
+**Аудит проекта (15.12):** `tools/audit_project.ps1` + `docs/AUDIT_2026-12-15.md` — **3 High / 4 Medium / 5 Low / 9 ✅** (контур здоров: pytest, бэкап, порты, плата). **H1 закрыт (P0.12):** аудит-лог хранил секреты — `_log_event` писал `args` сырыми, `_redact_secrets` знал только 6 значений `.env`. Правка: `_redact_obj(args)` + 6 форматов (`sk-`, JWT, `bot…:`, `cfut_`, `ghp_`, `key=value`), лог вычищен (3 строки из 2311) + бэкап, 4 теста → **pytest 35/35**. Контрольный скан: 0 секретов в логах. Осталось: H2 тревога (P3.27), H3 токен бота (P1.8).
+
 ## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
 
 **Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).

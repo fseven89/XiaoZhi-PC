@@ -156,15 +156,40 @@ def _save_state(state: dict):
         json.dump(state, f, ensure_ascii=False, indent=2)
 
 
+# P0.12: форматы секретов, которые НЕ являются значениями переменных .env
+_SECRET_PATTERNS = (
+    (re.compile(r"sk-[A-Za-z0-9_\-]{16,}"), "[СКРЫТО]"),
+    (re.compile(r"eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}(?:\.[A-Za-z0-9_\-]{8,})?"), "[СКРЫТО:JWT]"),
+    (re.compile(r"bot\d{6,}:[A-Za-z0-9_\-]{20,}"), "bot[СКРЫТО]"),
+    (re.compile(r"cfut_[A-Za-z0-9_\-]{16,}"), "[СКРЫТО]"),
+    (re.compile(r"ghp_[A-Za-z0-9]{20,}"), "[СКРЫТО]"),
+    (re.compile(r"(?i)((?:api[_-]?key|apikey|token|secret|password|passwd|authorization)"
+                r"['\"]?\s*[:=]\s*[\"']?)([A-Za-z0-9_\-\.]{16,})"), r"\1[СКРЫТО]"),
+)
+
+
 def _redact_secrets(text: str) -> str:
-    """Вырезает любые реальные значения секретов из .env перед выводом или записью в лог."""
+    """Вырезает секреты: значения 6 переменных .env + типовые форматы ключей/токенов (P0.12)."""
     out = str(text)
     for var in ("LLM_API_KEY", "DEEPSEEK_API_KEY", "HA_TOKEN", "XIAOZHI_MCP_ENDPOINT",
                 "PHONE_NTFY_TOPIC", "TELEGRAM_BOT_TOKEN"):
         val = os.getenv(var, "").strip()
         if val and len(val) > 6:
             out = out.replace(val, "[СКРЫТО]")
+    for rx, repl in _SECRET_PATTERNS:
+        out = rx.sub(repl, out)
     return out
+
+
+def _redact_obj(obj):
+    """P0.12: рекурсивная редакция секретов в аргументах тулов (dict/list/str)."""
+    if isinstance(obj, dict):
+        return {k: _redact_obj(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_redact_obj(v) for v in obj]
+    if isinstance(obj, str):
+        return _redact_secrets(obj)
+    return obj
 
 
 AI_AUDIT_FILE = os.path.join(LOGS_DIR, "ai_decisions_audit.jsonl")
@@ -193,7 +218,7 @@ def _log_event(tool_name: str, args: dict, result: str):
         "timestamp": datetime.datetime.now().isoformat(timespec="seconds"),
         "mode": _load_state().get("mode", "companion"),
         "tool": tool_name,
-        "args": args,
+        "args": _redact_obj(args),
         "result": _redact_secrets(str(result))[:1000]
     }
     try:

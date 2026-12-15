@@ -98,7 +98,7 @@ docker ps
 # 4. Плата (COM6)
 Get-Content C:\XiaoZhi-PC\logs\esp32_live.log -Tail 20
 
-# 5. Облако (пульс)
+# 5. Облако (пульс) — ⚠️ Worker `*.workers.dev` заблокирован (15.12), команда вернёт ошибку; тревога — P3.27
 $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=\s*(.+)$').Matches.Groups[1].Value.Trim()
 (Invoke-WebRequest -Uri 'https://blue-pond-f7d4.justmiker.workers.dev/sbge-status' -Headers @{'X-SBGE-Token'=$s}).Content
 ```

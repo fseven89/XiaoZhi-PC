@@ -93,9 +93,9 @@
 
 > ⚠️ **Замер 04.12 20:00:** порты были закрыты (контур не поднят). **После 20:03** (подъём контура) — все LISTEN. `FACT_BASE` фиксирует момент **до** подъёма (20:00), `ARCHITECTURE` — **после** (20:03). **Замер 11.12:** 8090, 8010, 8787, 11434 — LISTEN, 8123 — LISTEN (несколько соединений).
 
-Внешние: Worker `https://blue-pond-f7d4.justmiker.workers.dev` (Telegram-прокси, `/sbge-heartbeat`, `/sbge-status`, cron `*​/1 * * * *`), `ntfy.sh`, `api.xiaozhi.me` (WSS), `api.proxyapi.ru` (каскад), Tailscale (узел `laptop-lr33e6js`).
+Внешние: **Telegram — через релей `https://johnny-tg-relay.netlify.app`** (Netlify Function, `netlify/`); Worker `blue-pond-f7d4.justmiker.workers.dev` **недоступен** (домен `*.workers.dev` заблокирован по SNI; роль Telegram-прокси снята 15.12, остался только пульс — замена в P3.27); `ntfy.sh`, `api.xiaozhi.me` (WSS), `api.proxyapi.ru` (каскад), Tailscale (узел `laptop-lr33e6js`).
 
-Проверено: прямой `api.telegram.org` недоступен, весь Telegram идёт через Worker.
+Проверено: прямой `api.telegram.org` недоступен — Telegram идёт через релей Netlify (`netlify/`), Worker-домен заблокирован.
 
 ---
 
@@ -107,7 +107,7 @@
    Точки отказа: `speaking → upgrading` запрещён таблицей переходов (обойдено force-idle); хеш не сверяется (⏳ P1.3, только сервер); `ota_in_progress_` выставляется в 2.7.0.
 3. **Тревога при потере дома.** Сторож POST `/sbge-heartbeat` (секрет из `.env`) → KV `last_ping` → cron каждую минуту → при возрасте > 2 мин `status=OFFLINE` + ntfy. При возврате — пуш «ВВОД ВОССТАНОВЛЕН». Проверено живьём 04.12.
 4. **Фото с телефона.** Poco → Telegram/ntfy/HTTP :8787 → `workspace/inbox` → голосом «сделай анализ фото» → `analyze_latest_inbox_item` → gpt-4o-mini → ответ.
-5. **Пуш на телефон.** `phone_send_ntfy` (основной канал Telegram через Worker, резерв ntfy), DLP-фильтр на исходящий текст.
+5. **Пуш на телефон.** `phone_send_ntfy` (основной канал Telegram — через релей Netlify, резерв ntfy), DLP-фильтр на исходящий текст.
 6. **ИТ-СБГЭ.** DeepSeek → АВР → GPT-4o-mini → буфер ИБП → ДГУ Ollama; журнал `sbge_failover_audit.jsonl`.
 
 ---

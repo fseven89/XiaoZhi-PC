@@ -24,6 +24,8 @@ Get-Content C:\XiaoZhi-PC\logs\esp32_live.log -Tail 30
 Проверка облака (пульс и состояние):
 
 ```powershell
+# ⚠️ ВНИМАНИЕ (15.12): домен *.workers.dev заблокирован — команда вернёт ошибку.
+# Telegram переехал на релей johnny-tg-relay.netlify.app; тревога — P3.27 (Netlify+Blobs).
 $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=\s*(.+)$').Matches.Groups[1].Value.Trim()
 (Invoke-WebRequest -Uri 'https://blue-pond-f7d4.justmiker.workers.dev/sbge-status' -Headers @{'X-SBGE-Token'=$s}).Content
 ```

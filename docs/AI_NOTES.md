@@ -31,10 +31,11 @@ docker ps                                                            # 3 кон�
 
 Облако:
 ```powershell
+# ⚠️ С 15.12: Worker недоступен (*.workers.dev заблокирован) — команда вернёт ошибку
 $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=\s*(.+)$').Matches.Groups[1].Value.Trim()
 (Invoke-WebRequest 'https://blue-pond-f7d4.justmiker.workers.dev/sbge-status' -Headers @{'X-SBGE-Token'=$s}).Content
 ```
-Ожидаемо: `status: ONLINE`, возраст пульса < 30 с.
+⚠️ **Сейчас не работает:** домен `*.workers.dev` заблокирован (15.12). Telegram переехал на релей `https://johnny-tg-relay.netlify.app`, тревога ждёт **P3.27** (Netlify Functions + Blobs + cron). Живое состояние — `logs/bridge_watchdog.log` и `AI_NOTES` раздел 15.12.
 
 ## 3. Где что лежит (карта документации)
 

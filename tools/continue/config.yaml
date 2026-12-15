@@ -1,0 +1,166 @@
+# XiaoZhi-PC — конфиг Continue (RF-friendly)
+# Схема Continue 2.0 (schema: v1). Канон хранится в репо, копируется в ~/.continue/config.yaml
+# Доступность из РФ: приоритет — локальные модели (Ollama, офлайн) + ProxyAPI (proxyapi.ru).
+# Прямые api.openai.com / api.anthropic.com / googleapis — НЕ использовать (блокировки/нестабильно).
+name: XiaoZhi-Cyberpunk-Stack
+version: 1.0.0
+schema: v1
+metadata:
+  description: Johnny — локальные модели + ProxyAPI (РФ), правила/промпты/доки проекта XiaoZhi-PC
+  author: justm
+  tags: "xiao-zhi, esp32, rf-friendly"
+
+models:
+  # ================= ЛОКАЛЬНО (Ollama, офлайн — без блокировок) =================
+  - name: Qwen2.5-Coder 7B (Local)
+    provider: ollama
+    model: qwen2.5-coder:7b
+    apiBase: http://127.0.0.1:11434
+    roles: [chat, edit, apply]
+    capabilities: [tool_use]
+    defaultCompletionOptions: { temperature: 0.2, contextLength: 8192 }
+
+  - name: Johnny Tuned (Local)
+    provider: ollama
+    model: johnny-tuned
+    apiBase: http://127.0.0.1:11434
+    roles: [chat]
+    defaultCompletionOptions: { temperature: 0.3, contextLength: 8192 }
+
+  - name: Qwen2.5 7B Instruct (Local)
+    provider: ollama
+    model: qwen2.5:7b-instruct
+    apiBase: http://127.0.0.1:11434
+    roles: [chat]
+    defaultCompletionOptions: { temperature: 0.2, contextLength: 8192 }
+
+  - name: Tab Autocomplete (Local)
+    provider: ollama
+    model: qwen2.5-coder:1.5b
+    apiBase: http://127.0.0.1:11434
+    roles: [autocomplete]
+    autocompleteOptions: { debounceDelay: 350, maxPromptTokens: 1024, onlyMyCode: true, useCache: true, useImports: true }
+
+  - name: Embeddings (Local)
+    provider: ollama
+    model: nomic-embed-text
+    apiBase: http://127.0.0.1:11434
+    roles: [embed]
+
+  # ================= ОБЛАКО через ProxyAPI (доступен из РФ) =================
+  - name: DeepSeek Chat (ProxyAPI)
+    provider: openai
+    model: deepseek/deepseek-chat
+    apiBase: https://api.proxyapi.ru/v1
+    apiKey: ${{ secrets.PROXYAPI_RU_KEY }}
+    roles: [chat, edit]
+    capabilities: [tool_use]
+    defaultCompletionOptions: { temperature: 0.2 }
+
+  - name: GPT-4o Mini (ProxyAPI)
+    provider: openai
+    model: openai/gpt-4o-mini
+    apiBase: https://api.proxyapi.ru/v1
+    apiKey: ${{ secrets.PROXYAPI_RU_KEY }}
+    roles: [chat]
+    capabilities: [tool_use]
+
+  # ================= «АГЕНТЫ» = специализированные сабагенты =================
+  - name: Agent · Firmware ESP32
+    provider: ollama
+    model: qwen2.5-coder:7b
+    apiBase: http://127.0.0.1:11434
+    roles: [subagent]
+    chatOptions:
+      baseAgentSystemMessage: |
+        Ты — инженер по прошивкам ESP32-S3. Стек: ESP-IDF v6.0.3, FreeRTOS, Wi-Fi/WebSocket, LVGL.
+        Учитывай SRAM/PSRAM/Flash. Не трогать пины 38, 21, 19, 20, 26..37. Не вызывать nimble_port_deinit().
+        Отвечай кратко, с минимальным патчем.
+
+  - name: Agent · Python/Backend
+    provider: openai
+    model: deepseek/deepseek-chat
+    apiBase: https://api.proxyapi.ru/v1
+    apiKey: ${{ secrets.PROXYAPI_RU_KEY }}
+    roles: [subagent]
+    chatOptions:
+      baseAgentSystemMessage: |
+        Ты — Python-инженер (asyncio, aiohttp, docker, Home Assistant). PEP 8, обработка ошибок, logging, без хардкода секретов.
+
+  - name: Agent · Docs
+    provider: openai
+    model: openai/gpt-4o-mini
+    apiBase: https://api.proxyapi.ru/v1
+    apiKey: ${{ secrets.PROXYAPI_RU_KEY }}
+    roles: [subagent]
+    chatOptions:
+      baseAgentSystemMessage: |
+        Ты — техписатель. Кратко, по делу, на русском, Markdown, первая строка — статус.
+
+# ================= КОНТЕКСТ (локальные провайдеры, без внешних сервисов) =================
+context:
+  - provider: code
+  - provider: diff
+  - provider: terminal
+  - provider: problems
+  - provider: folder
+  - provider: codebase
+
+# ================= ПРАВИЛА (аналог «скиллов») =================
+rules:
+  - name: XiaoZhi — общие
+    alwaysApply: true
+    rule: |
+      Проект XiaoZhi-PC: голосовой ассистент (ESP32-S3 N16R8) ↔ облако api.xiaozhi.me ↔ ПК-узел C:\XiaoZhi-PC.
+      Стек: Python (агент, сторож), ESP-IDF v6.0.3 (прошивка), Docker (HA, silero-tts), Ollama.
+      Отвечай по-русски, кратко, без воды. Кодировка .py/.h/.cc/.md — UTF-8 без BOM; .ps1 с кириллицей — с BOM.
+      Секреты — только в .env, в коде не печатать. Один фоновый процесс одного типа.
+  - name: C/C++ ESP32
+    globs: ["**/*.c", "**/*.h", "**/*.cc", "**/*.cpp", "**/CMakeLists.txt", "**/Kconfig*"]
+    rule: |
+      Код под ESP32-S3/ESP-IDF. Учитывай память и FreeRTOS: не блокировать задачи, проверять esp_err_t.
+      QEMU-first для проверки; сборка — с -D SDKCONFIG=/project/sdkconfig.docker.
+  - name: Python
+    globs: ["**/*.py"]
+    rule: |
+      PEP 8, type hints, logging, обработка ошибок. Без хардкода секретов и без вывода токенов.
+  - name: Docs / Markdown
+    globs: ["**/*.md"]
+    rule: |
+      Markdown с заголовками и списками; первая строка — статус (> Статус: … · Обновлено: YYYY-MM-DD). Без пересказа очевидного.
+
+# ================= ПРОМПТЫ (слэш-команды) =================
+prompts:
+  - name: review
+    description: Ревью кода (ошибки, утечки, рейсы)
+    prompt: "Проверь код на ошибки, утечки памяти, состояния гонки и соответствие стандартам. Дай список проблем + исправленный фрагмент."
+  - name: firmware
+    description: Помощь по прошивке ESP32-S3
+    prompt: "Проанализируй код/лог прошивки ESP32-S3 (ESP-IDF v6.0.3). Найди причину и предложи минимальный патч."
+  - name: docker-ha
+    description: Docker / Home Assistant
+    prompt: "Настрой или исправь Docker либо автоматизацию Home Assistant. Выдай готовый docker-compose.yml / YAML."
+  - name: doc
+    description: Документация
+    prompt: "Напиши краткую документацию в Markdown по следующему: "
+  - name: test
+    description: Тесты
+    prompt: "Напиши pytest-тесты для следующего кода: "
+
+# ================= ДОКИ (индексируются, офлайн-краулинг) =================
+docs:
+  - name: ESP-IDF v6.0.3
+    startUrl: https://docs.espressif.com/projects/esp-idf/en/v6.0.3/
+    faviconUrl: https://docs.espressif.com/favicon.ico
+  - name: Home Assistant Dev
+    startUrl: https://developers.home-assistant.io/docs/
+  - name: Ollama Docs
+    startUrl: https://github.com/ollama/ollama/tree/main/docs
+
+# ================= MCP (локальные серверы, без внешних сервисов) =================
+mcpServers:
+  - name: filesystem
+    command: npx
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "C:\\XiaoZhi-PC"]
+    env:
+      NODE_NO_WARNINGS: "1"

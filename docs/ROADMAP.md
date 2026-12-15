@@ -1,6 +1,6 @@
 # ROADMAP XiaoZhi-PC — единый список работ и идей
 
-> Статус: ✅ канон · Обновлено: 2026-12-10
+> Статус: ✅ канон · Обновлено: 2026-12-15
 
 Обновлено: 2026-12-10 (ревизия 10.12: диагноз — память Kingston Fury нестабильна, P1 СНОВА ЗАБЛОКИРОВАН до замены RAM). Предыдущая ревизия 08.12: MemTest86 пройден, P1.1/P1.2 были разблокированы, fallback :8091 готов. **Все идеи модернизации, улучшения и оптимизации сведены сюда** из: `ROADMAP_V5`, `MODERNIZATION_ROADMAP_V4`, `MODERNIZATION_STAGE_v1`, `AUDIT_FULL_2026-12-03`, `AI_NOTES`, `notes.md`, роль агента на xiaozhi.me, а также находки ревизии 04.12.
 Статусы: ✅ сделано · ⏳ ждёт · 🔒 блокировано внешним · ❌ не делать (с причиной).
@@ -68,7 +68,7 @@
 | P2.5 | **✅ Закрыт 14.12.2026:** `pre-commit` — секреты (`.env`, `vault.dpapi`, `secrets.yaml`), `ruff` (`F821`, `E9`), `pytest` 31/31. `*.bak*` — в `.gitignore`. | проверка секретов перед push |
 | P2.6 | **✅ Закрыт 17.12.2026:** `README` — ссылка на схему (`INSTRUCTION` 12, Mermaid), 42 → 45 тулов, прошивка 2.7.0. | — |
 | P2.7 | **✅ Закрыт 17.12.2026:** `workspace` — 7 файлов удалены (llm_cache, live_telemetry, notification_analysis, ai_comparison, analytics_report, full_system_audit, bridge_watchdog копия). | — |
-| P2.8 | **✅ Закрыт 17.12.2026:** `docs/RMA_EVIDENCE_2026-12-12.md` — Kingston Fury 3200 (WHEA 47, Kernel-Power 41, BIOS, MemTest86). | — |
+| P2.8 | **✅ Закрыт 17.12.2026:** `docs/RMA_EVIDENCE_2026-12-12_v2.md` — Kingston Fury 3200 (WHEA 47, Kernel-Power 41, BIOS, MemTest86). | — |
 | P2.9 | **✅ Закрыт 16.12.2026:** `except: pass` — **0** в корне/tools/tests (все заменены на логирование или best-effort с комментарием). | — |
 | P2.10 | **✅ Закрыт 16.12.2026:** `vpn-config` (sing-box) — **не используется** (служба/процесс/autostart — **нет**). Оставлен как заготовка. | — |
 | P2.11 | **✅ Частично (17.12.2026):** `docs/AI_BENCHMARK_2026-12-16.md` — шаблон (DeepSeek, GPT-4o-mini, Ollama). Результаты — после тестов. | — |

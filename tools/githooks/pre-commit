@@ -1,0 +1,61 @@
+#!/bin/sh
+# XiaoZhi-PC pre-commit (Docs-as-Code + безопасность). Версионируется: tools/githooks/
+# Установка: pwsh -NoProfile -ExecutionPolicy Bypass -File tools/install_hooks.ps1
+# Обход (не рекомендуется): git commit --no-verify
+
+echo "[pre-commit] Проверка секретов..."
+SECRETS=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.env$|vault\.dpapi$|secrets\.yaml$|ha-config/\.storage/' || true)
+if [ -n "$SECRETS" ]; then
+    echo "[pre-commit] ❌ СЕКРЕТЫ в staged: $SECRETS"
+    echo "[pre-commit] Уберите их из коммита (git reset HEAD <file>)"
+    exit 1
+fi
+echo "[pre-commit] ✅ секретов нет"
+
+# --- Docs-as-Code: .md ---
+MD_CHANGED=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.md$' || true)
+if [ -n "$MD_CHANGED" ]; then
+    echo "[pre-commit] Найдены .md: $MD_CHANGED"
+    pwsh -NoProfile -ExecutionPolicy Bypass -File tools/lint_docs.ps1
+    if [ $? -ne 0 ]; then
+        echo "[pre-commit] ❌ lint_docs FAILED — коммит заблокирован"
+        exit 1
+    fi
+    echo "[pre-commit] ✅ lint_docs OK"
+    pwsh -NoProfile -ExecutionPolicy Bypass -File tools/check_docs.ps1
+    if [ $? -ne 0 ]; then
+        echo "[pre-commit] ❌ check_docs FAILED (доки разошлись с замерами) — коммит заблокирован"
+        exit 1
+    fi
+    echo "[pre-commit] ✅ check_docs OK"
+fi
+
+# --- .py: ruff + pytest ---
+PY_CHANGED=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.py$' || true)
+if [ -z "$PY_CHANGED" ]; then
+    echo "[pre-commit] .py файлов нет — пропускаем ruff/pytest"
+    exit 0
+fi
+echo "[pre-commit] Найдены .py: $PY_CHANGED"
+if [ -f "venv/Scripts/ruff.exe" ]; then
+    echo "[pre-commit] Запуск ruff (критичные правила)..."
+    venv/Scripts/ruff.exe check . --exclude xiaozhi-esp32,venv,backups,archive --select F821,E9 --output-format concise
+    if [ $? -ne 0 ]; then
+        echo "[pre-commit] ❌ ruff FAILED (критичные ошибки) — коммит заблокирован"
+        exit 1
+    fi
+    echo "[pre-commit] ✅ ruff OK"
+fi
+echo "[pre-commit] Запуск pytest..."
+if [ -f "venv/Scripts/python.exe" ]; then
+    venv/Scripts/python.exe -m pytest tests/ -q
+elif [ -f "venv/bin/python" ]; then
+    venv/bin/python -m pytest tests/ -q
+else
+    python -m pytest tests/ -q
+fi
+if [ $? -ne 0 ]; then
+    echo "[pre-commit] ❌ pytest FAILED — коммит заблокирован"
+    exit 1
+fi
+echo "[pre-commit] ✅ pytest OK"

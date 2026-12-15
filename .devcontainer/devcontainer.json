@@ -1,0 +1,27 @@
+{
+  "name": "XiaoZhi-PC · ESP-IDF v6.0 (контейнер)",
+  "image": "espressif/idf:release-v6.0",
+  "workspaceFolder": "/project",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/project,type=bind,consistency=cached",
+  "remoteUser": "root",
+  "containerEnv": {
+    "IDF_TOOLS_PATH": "/opt/esp"
+  },
+  "postCreateCommand": "idf.py --version || (. /opt/esp/idf/export.sh && idf.py --version)",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "espressif.esp-idf-extension",
+        "ms-vscode.cpptools-extension-pack",
+        "ms-vscode.cmake-tools"
+      ],
+      "settings": {
+        "idf.espIdfPath": "/opt/esp/idf",
+        "idf.toolsPath": "/opt/esp",
+        "C_Cpp.default.compileCommands": "/project/xiaozhi-esp32/build/compile_commands.json",
+        "cmake.configureOnOpen": false,
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}

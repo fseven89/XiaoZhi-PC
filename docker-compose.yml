@@ -1,3 +1,9 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   xiaozhi-sandbox:
     build: .
@@ -12,9 +18,10 @@ services:
     volumes:
       - ./workspace:/app/workspace:rw
       - ./logs:/app/logs:ro
+    logging: *default-logging
 
   homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:stable
+    image: ghcr.io/home-assistant/home-assistant:2026.11.2
     container_name: xiaozhi-homeassistant
     restart: unless-stopped
     ports:
@@ -23,6 +30,7 @@ services:
       - TZ=Europe/Moscow
     volumes:
       - ./ha-config:/config
+    logging: *default-logging
 
   xiaozhi-silero-tts:
     build: ./services/silero_tts
@@ -31,6 +39,12 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:8010:8010"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',8010),3).close()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging: *default-logging
 
   xiaozhi-vpn-proxy:
     image: ghcr.io/sagernet/sing-box:latest
@@ -41,6 +55,7 @@ services:
     volumes:
       - ./vpn-config:/etc/sing-box:ro
     command: -D /var/lib/sing-box -C /etc/sing-box run
+    logging: *default-logging
 
   xiaozhi-idf-builder:
     image: espressif/idf:release-v6.0
@@ -49,3 +64,4 @@ services:
     working_dir: /project
     volumes:
       - ./xiaozhi-esp32:/project
+    logging: *default-logging

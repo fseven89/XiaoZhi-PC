@@ -1,0 +1,46 @@
+{
+  // ===== XiaoZhi-PC — настройки рабочей области (проект) =====
+  "python.defaultInterpreterPath": "${workspaceFolder}\\venv\\Scripts\\python.exe",
+  "python.terminal.useEnvFile": true,
+
+  // ESP-IDF / сборка — только в Docker (вариант «б»), локальный python_env не ставим
+  "cmake.sourceDirectory": "C:/XiaoZhi-PC/xiaozhi-esp32",
+  "cmake.configureOnOpen": false,
+  "idf.currentSetup": "C:\\esp\\v6.1.1\\esp-idf",
+  // ВНИМАНИЕ: build/compile_commands.json собран ВНУТРИ DOCKER (пути /opt/esp/...),
+  // для IntelliSense на Windows не годится — поэтому НЕ подключаем его.
+  // IntelliSense настроен через .vscode/c_cpp_properties.json (локальный gcc + инклюды IDF).
+
+  // Ассоциации
+  "files.associations": {
+    "*.cc": "cpp",
+    "*.h": "c",
+    "*.hpp": "cpp",
+    "sdkconfig*": "properties"
+  },
+
+  // Форматирование C/C++ по стилю ESP-IDF (.clang-format в xiaozhi-esp32); без авто-формата при сохранении
+  "C_Cpp.clang_format_style": "file",
+  "[c]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.formatOnSave": false },
+  "[cpp]": { "editor.defaultFormatter": "ms-vscode.cpptools", "editor.formatOnSave": false },
+
+  // Схема Continue для config.yaml
+  "yaml.schemas": {
+    "file:///c:/Users/justm/.vscode/extensions/continue.continue-2.0.0-win32-x64/config-yaml-schema.json": "file:///c%3A/Users/justm/.continue/config.yaml"
+  },
+
+  // Исключить тяжёлое из поиска проекта
+  "search.exclude": {
+    "xiaozhi-esp32/build": true,
+    "xiaozhi-esp32/managed_components": true,
+    "venv": true,
+    "logs": true,
+    "backups": true,
+    "workspace": true
+  },
+  "files.watcherExclude": {
+    "xiaozhi-esp32/build/**": true,
+    "xiaozhi-esp32/managed_components/**": true,
+    "venv/**": true
+  }
+}

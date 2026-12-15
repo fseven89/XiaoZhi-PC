@@ -1,0 +1,25 @@
+{
+  "configurations": [
+    {
+      "name": "ESP32-S3 (ESP-IDF)",
+      "includePath": [
+        "${workspaceFolder}/xiaozhi-esp32/**",
+        "${workspaceFolder}/xiaozhi-esp32/managed_components/**",
+        "${workspaceFolder}/xiaozhi-esp32/build/config",
+        "C:/esp/v6.1.1/esp-idf/components/**"
+      ],
+      "forcedInclude": [
+        "${workspaceFolder}/xiaozhi-esp32/build/config/sdkconfig.h"
+      ],
+      "defines": [
+        "ESP_PLATFORM",
+        "CONFIG_IDF_TARGET_ESP32S3"
+      ],
+      "compilerPath": "C:/Users/justm/.espressif/tools/xtensa-esp-elf/esp-13.2.0_20240530/xtensa-esp-elf/bin/xtensa-esp32s3-elf-gcc.exe",
+      "cStandard": "c17",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "linux-gcc-x64"
+    }
+  ],
+  "version": 4
+}

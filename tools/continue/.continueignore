@@ -1,0 +1,22 @@
+# Continue — что НЕ индексировать (чтобы не тянуть гигабайты и не тормозить)
+.git/
+venv/
+.venv/
+__pycache__/
+node_modules/
+build/
+.espressif/
+xiaozhi-esp32/managed_components/
+xiaozhi-esp32/build/
+logs/
+backups/
+workspace/
+docs/archive/
+*.bin
+*.elf
+*.map
+*.log
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.zip

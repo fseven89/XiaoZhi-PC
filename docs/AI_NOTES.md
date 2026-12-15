@@ -1,6 +1,6 @@
 # XiaoZhi-PC — заметка для ИИ-ассистента (читать первой)
 
-> Статус: 🟡 живой · Обновлено: 2026-12-13
+> Статус: 🟡 живой · Обновлено: 2026-12-15
 
 Обновлено: 2026-12-04 23:30. Этот файл прикладывается в начале каждой сессии. Правду о состоянии дают **замеры**, а не документы и не отчёты ИИ.
 
@@ -158,6 +158,34 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 **Решение:** **игнорировать** (вариант 1). Заикание — редко (1 раз в несколько диалогов). Если станет критично — **попробовать WebSocket** (вариант 2, **серверная** настройка, **не** прошивка).
 
 
+## ✅ Итог 15.12.2026 — VS Code + Continue (аудит и настройка)
+
+**VS Code (23 расширения):** аудит — крашей нет (`exthost.log` чист), дубли убраны (Black/isort), **Ruff** — единый форматтер; исключения watcher/search (`venv/build/managed_components/.espressif/logs`); `telemetry off`; убраны орфаны gemini/claude. Добавлены `.vscode/tasks.json` (7 задач: QEMU/сборка/OTA/preflight/sync/lint/validate) и `.vscode/extensions.json`.
+- `c_cpp_properties.json`: локальный xtensa gcc 13.2.0 + `build/config` + forcedInclude `sdkconfig.h` + IDF-компоненты. ⚠️ Docker-`compile_commands.json` (пути `/opt/esp/...`) **НЕ подключаем** — для Windows-IntelliSense не годится.
+- **Решение по ESP-IDF — вариант (б):** сборка только в **Docker** (`build_johnny_fw.ps1`), локальный `python_env` не ставим; VS Code — для кода/IntelliSense. В workspace: `cmake.configureOnOpen: false`.
+
+**Continue 2.0 (RF-friendly):** канон `tools/continue/config.yaml` → `~/.continue/config.yaml`. Модели: локальные Ollama (`qwen2.5-coder:7b` — код; `johnny-tuned` — персона; `qwen2.5-coder:1.5b` — Tab; `nomic-embed-text` — embed) + ProxyAPI (`deepseek-chat`, `gpt-4o-mini`, `api.proxyapi.ru`). Есть rules/prompts/subagent-«агенты», docs, MCP `filesystem`. Ключ — в `~/.continue/.env` (`PROXYAPI_RU_KEY`), **не** в yaml. Валидатор — `tools/continue/validate.ps1`.
+- ⚠️ Эмбеддинги Ollama конфликтуют с проектом (он держит `johnny-tuned` `keep_alive:24h`) → задано `OLLAMA_MAX_LOADED_MODELS=2` (нужен **перезапуск Ollama**).
+- ⚠️ `xiaozhi-esp32` — **вложенный** репо, идёт **merge** (ahead 4 / behind 45), конфликт `main/mcp_server.cc` — отложено по решению владельца.
+
+Открыто: xiaozhi-esp32 merge · перезапуск Ollama · «C/C++: Reset IntelliSense Database».
+
+**Дополнение (оптимизация):** добавлен `.devcontainer/devcontainer.json` (образ `espressif/idf:release-v6.0` → IntelliSense совпадает со сборкой + `idf.py` из VS Code); форматирование C/C++ по `xiaozhi-esp32/.clang-format` (`C_Cpp.clang_format_style: file`, без авто-формата при сохранении); Continue `qwen2.5-coder:7b` contextLength 16384→8192; рекомендация `ms-vscode-remote.remote-containers`.
+
+**Чистка сервисов (15.12):** Ollama — удалены `llama3.1:8b`, `qwen2.5:7b-instruct` (~9.6 ГБ), `johnny-local` оставлен (нужен проекту); удалён висячий Docker-образ `mcp/playwright` (1.44 ГБ). В `docker-compose.yml`: HA пин `2026.11.2`, ротация логов (json-file 10m×3), healthcheck для silero (бэкап в `backups\`). Аудит: `workspace/DOCKER_HA_AUDIT_2026-12-15.md`. Доп.: `.wslconfig` memory 4→6 ГБ, processors 4→6 (вступит после `wsl --shutdown`); HA `recorder.purge_keep_days=10` (после рестарта HA).
+
+**⚠️ HA — потеря данных (07.12) и бэкапы (15.12):** `core.config_entries` был **забит нулями** (сбой записи на диск, 07.12) → «пропали интеграции»; владелец восстановил (Sonoff / justmiker@gmail.com + Xiaomi MIoT uid 1630593266; MIoT требует верификации входа). Настроены автобэкапы: `tools/backup_ha.ps1` → `backups\ha\` (задача `XiaoZhi-HA-Backup`, ежедневно 03:00, хранит 10); `pc_agent.py::_create_auto_backup` теперь включает `ha-config`. Детали: `workspace/HA_RECOVERY_BACKUPS_2026-12-15.md`.
+
+**🔴 Блокер Cloudflare (15.12, только фиксация — решений нет):** Worker `blue-pond-f7d4.justmiker.workers.dev` недоступен из домашней сети — TCP/TLS таймаут/сброс, при том что `cloudflare.com`/`1.1.1.1` = 200 ⇒ **DPI-блок `*.workers.dev` (РФ)**. Ломает пульс СБГЭ (`bridge_watchdog.py`) и Telegram-уведомления (оба шли через воркер). Варианты: Custom Domain (нужен домен) / VPS + `cloud_sentinel.py` / Tailscale. Детали: `workspace/CLOUDFLARE_2026-12-15.md`. Отдельно: токен Telegram-бота — открытым текстом в `ha-config\secrets.yaml` (ротировать).
+
+## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
+
+**Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).
+**Инструменты:** `tools/docs_check.ps1` (lint+check) + VS Code task «Docs: lint + check»; `tools/rotate_ainotes.ps1` (dry-run по умолч.) — сессия 11.12 перенесена в `AI_NOTES_ARCHIVE.md`; `tools/gen_facts.ps1` → `docs/FACTS_GENERATED.md` (45 тулов, HA 2026.11.2, 5 моделей Ollama, WHEA 48ч=2).
+**Чистка:** `docs/RMA_EVIDENCE_2026-12-12.md` (v1, битая кодировка) → `docs/archive/`; ссылки в `ROADMAP.md`/`FILES_INDEX.md` обновлены.
+**Зафиксировано:** `DOC_STANDARD.md` §6 дополнен.
+**CI добавлен:** `.github/workflows/ci.yml` (windows-latest) — Docs-as-Code + ruff(F821/E9) + pytest; срабатывает на push в `main`/PR/вручную (владельцу — закоммитить и запушить).
+
 ## ✅ Итог 13.12.2026 — сеть, разгрузка ПК, предполётная проверка
 
 **Сеть:**
@@ -188,38 +216,6 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 **Проверка:** `pytest` 31/31, `ruff` OK, `pre-commit` (секреты + ruff + pytest) — работает.
 
 **Следующий шаг:** RMA Kingston (WHEA 12.12 10:01, **48ч прошло** — 18.12). Прошивка 2.7.0 — работает, не трогать.
-
-## ✅ Итог 11.12.2026 — ревизия документации (6 патчей + 1 повтор)
-
-**Исправлено (только .md, код не тронут):**
-- `HARDWARE_PASSPORT.md`: GPIO 21 — «свободен» → «hold + проверить `power_manager.h`».
-- `ROADMAP.md`: P0.2 — «⏳ ждёт» → «✅ частично (остаток: `esp32_serial_logger.log` 7.1 МБ не ротируется)».
-- `ROADMAP.md`: P1.3 — «✅ сделано» → «✅ сервер готов, ⏳ `ota.cc` не сверяет SHA-256».
-- `ARCHITECTURE.md`: порты — сноска «замер 20:00 = закрыты, после 20:03 = LISTEN, замер 11.12 = все LISTEN».
-- `FACT_BASE_2026-12-04.md`: число тулов 42/16/15, MemTest86 (Kingston нестабильна), `build_johnny_fw.ps1` (рабочий скрипт), порты после 20:03.
-- `AI_NOTES.md`: добавлен открытый вопрос «два каскада ИИ».
-- `INSTRUCTION_FOR_DUMMIES.md`: pytest 31/31, 45 инструментов, wake word (патч применён), MemTest86 (Kingston нестабильна), WHEA 28.
-- `OTA_SAFETY_NOTES.md`: «Added» → «⏳ Запланировано» (тело больше не противоречит шапке).
-- `PROJECT_FILES_GUIDE.md`: каскад (Ollama первый), 42, 31, ротация `johnny_audit.jsonl`, клон удалён.
-- `VISION_AI.md`: этап 0 (RMA), 1 и 2 — сделано.
-- `VOICE_TEST_SCENARIO.md`: MemTest86 → замена памяти.
-
-**Проверка:** `lint_docs.ps1` → exit 0, 0 ошибок. BOM — False для всех 5 файлов.
-
-**Следующий шаг:** проверить `ARCHITECTURE.md`, `HARDWARE_PASSPORT.md`, `README.md` на фактические расхождения (`lint_docs` не ловит факты).
-#### ✅ Итог 11.12.2026 — 6 фиксов кода + P1.9
-
-**Сделано (6 фиксов + 3.1):**
-- `failover_power_grid.py`: `keep_alive=24h` → `5m` (3 места).
-- `mcp_pipe.py`: ротация `pc_agent.err.log` (5 МБ, 3 архива).
-- `pc_agent.py`: `_create_auto_backup` пропускает `build*`, `*.zip`, `*.bin`, `*.elf`, `*.map`, `*.a`, `*.o` (P1.9).
-- `tests/conftest.py`: изолирован `_LLM_CACHE_FILE`.
-- `bridge_watchdog.py`: удалён дублирующий мютекс v9.
-- `esp32_serial_logger.py`: ротация `esp32_serial_logger.log` (5 МБ, 3 архива).
-
-**Проверка:** `pytest` → 31/31. `lint_docs.ps1` → exit 0.
-
-**Следующий шаг:** `git push origin main` (5+ коммитов), `CHANGELOG` — обновлён, `AI_NOTES` — этот раздел.
 
 ## ✅ Итог 12.12.2026 — сеть (RV6699 + Xiaomi 4A) + Tailscale
 

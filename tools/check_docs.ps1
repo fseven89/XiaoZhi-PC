@@ -10,7 +10,7 @@ $bad = Select-String -Path (Join-Path $root 'docs\*.md'), (Join-Path $root 'READ
 if ($bad) { $issues += "Тулов: замер $tools, но в docs: $($bad.Count) строк с другим числом" }
 
 # 2) johnny-local — только история
-$jl = Select-String -Path (Join-Path $root 'docs\*.md'), (Join-Path $root 'README.md') -Pattern 'johnny-local' -ErrorAction SilentlyContinue | Where-Object { $_.Filename -notmatch 'ARCHIVE|FACT_BASE|AUDIT|ROADMAP|AI_NOTES' }
+$jl = Select-String -Path (Join-Path $root 'docs\*.md'), (Join-Path $root 'README.md') -Pattern 'johnny-local' -ErrorAction SilentlyContinue | Where-Object { $_.Filename -notmatch 'ARCHIVE|FACT_BASE|AUDIT|ROADMAP|AI_NOTES|FACTS_GENERATED' }
 if ($jl) { $issues += "johnny-local в живых файлах: $($jl.Count) (должно быть только в истории)" }
 
 # 3) WHEA 47 за 48ч — есть?

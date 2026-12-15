@@ -1,6 +1,6 @@
 # FILES_INDEX — справочник файлов XiaoZhi-PC
 
-> Статус: 🟡 живой · Обновлено: 2026-12-14
+> Статус: 🟡 живой · Обновлено: 2026-12-15
 > Назначение: единый справочник всех файлов проекта ...
 
 ## 1. Код (.py)
@@ -42,6 +42,10 @@
 | `preflight_johnny.ps1` | Предполётная проверка (10 блоков, `-Fix`) | перед выходом из дома |
 | `lint_docs.ps1` | Линтер документации (ссылки, даты, статус, противоречия) | перед коммитом `.md` |
 | `check_docs.ps1` | Проверка фактов (тулы, `johnny-tuned`, WHEA, RMA) | перед коммитом `.md` |
+| `docs_check.ps1` | Одна команда: `lint_docs` + `check_docs` | перед коммитом `.md` |
+| `gen_facts.ps1` | Генерирует `docs/FACTS_GENERATED.md` из замеров | при изменении живых цифр |
+| `rotate_ainotes.ps1` | Ротация сессий `AI_NOTES.md` → архив (dry-run по умолч.) | когда AI_NOTES пухнет |
+| `install_hooks.ps1` + `githooks/pre-commit` | Версионируемый git-hook (Docs-as-Code + секреты + ruff/pytest) | после клона репозитория |
 | `enable_boot_autostart.ps1` | Автозапуск при загрузке (S4U, `-SetAutoReboot`, `-Revert`) | от админа, один раз |
 | `stabilize_host.ps1` | Гигиена хоста (дампы, AutoReboot, отключение Radmin/DAEMON) | от админа, при сбоях |
 | `trim_background.ps1` | Отключение фоновых служб (обратимо, `-Rollback`) | от админа, при оптимизации |
@@ -75,7 +79,8 @@
 | `PROJECT_FILES_GUIDE.md` | Старая карта файлов (дополняет `FILES_INDEX`) | при изменении файлов |
 | `README.md` | Указатель по `docs/` и архиву | при изменении навигации |
 | `RMA_EVIDENCE_2026-12-12_v2.md` | RMA Kingston Fury 3200 (v2, актуальный) | при RMA |
-| `RMA_EVIDENCE_2026-12-12.md` | 📦 Архив: v1 (битая кодировка) | не трогать (архив) |
+| `FACTS_GENERATED.md` | Живые факты из замеров (авто, `gen_facts.ps1`) | не редактировать вручную |
+| `archive/RMA_EVIDENCE_2026-12-12.md` | 📦 Архив: v1 (битая кодировка) | не трогать (архив) |
 | `ROADMAP.md` | Этапы и критерии приёмки (P0–P3) | при планировании |
 | `RUNBOOK.md` | Типовые сценарии: перезапуск, откат, диагностика WHEA | при новом сценарии |
 | `VOICE_TEST_SCENARIO.md` | Сценарий голосовой проверки (8 команд) | при изменении теста |
@@ -154,4 +159,5 @@
 | `docker-compose.yml` | Docker (HA, Silero, sandbox) |
 | `requirements.txt` | Python-зависимости (35) |
 | `.gitignore` | Игнор (временные файлы) |
+| `.github/workflows/ci.yml` | CI (Docs-as-Code + ruff + pytest), windows-latest |
 | `.gitattributes` | `* text=auto eol=lf` |

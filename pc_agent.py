@@ -219,6 +219,22 @@ def _create_auto_backup(reason: str = "auto") -> str:
                     continue
                 full_p = os.path.join(root, file)
                 zf.write(full_p, arcname=os.path.relpath(full_p, BASE_DIR))
+        # Конфигурация Home Assistant (без БД, кэшей и битых файлов)
+        ha_dir = os.path.join(BASE_DIR, "ha-config")
+        ha_skip = {".cache", ".cloud", "backups", "__pycache__", "deps"}
+        if os.path.isdir(ha_dir):
+            for root, dirs, files in os.walk(ha_dir):
+                dirs[:] = [d for d in dirs if d not in ha_skip]
+                for file in files:
+                    if ".corrupt" in file or file.endswith((".db", ".db-wal", ".db-shm")) or file.startswith("home-assistant.log"):
+                        continue
+                    full_p = os.path.join(root, file)
+                    try:
+                        if os.path.getsize(full_p) > 2 * 1024 * 1024:
+                            continue
+                    except OSError:
+                        continue
+                    zf.write(full_p, arcname=os.path.relpath(full_p, BASE_DIR))
     all_bkp = sorted(glob.glob(os.path.join(BACKUPS_DIR, "backup_*.zip")))
     for old_bkp in all_bkp[:-5]:
         try:

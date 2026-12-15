@@ -47,7 +47,7 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 |---|---|
 | [`docs/README.md`](docs/README.md) | Указатель: порядок чтения, статус каждого документа, архив |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Карта ответственности: контуры, модули, порты, потоки, точки отказа, инварианты |
-| [`docs/AUDIT_2026-12-04.md`](docs/AUDIT_2026-12-04.md) | Аудит: состояние, дефекты, оценки по 10 критериям, оптимизации, план |
+| [`docs/archive/AUDIT_2026-12-04.md`](docs/archive/AUDIT_2026-12-04.md) | 📦 Архив: аудит 04.12 (состояние, дефекты, оценки, оптимизации) |
 | [`docs/FACT_BASE_2026-12-04.md`](docs/FACT_BASE_2026-12-04.md) | Факт-база замеров, каждый факт с источником |
 | [`docs/DEV_RULES.md`](docs/DEV_RULES.md) | Регламент работы |
 | [`docs/HARDWARE_PASSPORT.md`](docs/HARDWARE_PASSPORT.md) | Железо и распиновка |

@@ -22,7 +22,9 @@ Write-Host "==========================================================" -Foregro
 
 Write-Host "`n[1/5] Проверка синтаксиса и прогон pytest..." -ForegroundColor Yellow
 & $py -m py_compile "$root\pc_agent.py" "$root\bridge_watchdog.py" "$root\ntfy_inbox_listener.py" "$root\dpapi_vault.py" "$root\redline_guard.py"
-& $pytest -q "$root\tests" --basetemp="$env:TEMP\pytest-xz"
+# basetemp — уникальный на запуск (иначе занятая/битая папка ломает старт); старые — подчищаем
+Get-ChildItem $env:TEMP -Filter 'pytest-xz-*' -Directory -EA SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } | Remove-Item -Recurse -Force -EA SilentlyContinue
+& $pytest -q "$root\tests" --basetemp="$env:TEMP\pytest-xz-$PID"
 if ($LASTEXITCODE -ne 0) {
     Write-Host "[ERR] Тесты не пройдены! Синхронизация остановлена." -ForegroundColor Red
     exit 1

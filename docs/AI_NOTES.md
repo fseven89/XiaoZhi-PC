@@ -42,7 +42,7 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 |---|---|
 | Кто за что отвечает, потоки, точки отказа, инварианты | `ARCHITECTURE.md` |
 | Все факты с источниками (замеры) | `FACT_BASE_2026-12-04.md` |
-| Состояние, дефекты, оценки по 10 критериям, оптимизации | `AUDIT_2026-12-04.md` |
+| Состояние, дефекты, оценки по 10 критериям, оптимизации | `archive/AUDIT_2026-12-04.md` |
 | Все идеи и работы со статусами | `ROADMAP.md` |
 | Правила работы | `DEV_RULES.md` |
 | Железо и пины | `HARDWARE_PASSPORT.md` |
@@ -185,7 +185,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 **Чистка:** `docs/RMA_EVIDENCE_2026-12-12.md` (v1, битая кодировка) → `docs/archive/`; ссылки в `ROADMAP.md`/`FILES_INDEX.md` обновлены.
 **Зафиксировано:** `DOC_STANDARD.md` §6 дополнен.
 **CI добавлен:** `.github/workflows/ci.yml` (windows-latest) — Docs-as-Code + ruff(F821/E9) + pytest; срабатывает на push в `main`/PR/вручную (владельцу — закоммитить и запушить).
-**Волна 3:** реестр утверждений вынесен в `tools/claims.json` (9 пар; линтер читает файл). Консолидация: в архив ушли `MASTER_FACTS.md`, `PROJECT_FILES_GUIDE.md`, `AI_NOTES_ARCHIVE.md` (docs 24→21); `DEV_RULES` §43 и ссылки переведены на `FACTS_GENERATED.md`.
+**Волна 3:** реестр утверждений вынесен в `tools/claims.json` (9 пар; линтер читает файл). Консолидация: в архив ушли `MASTER_FACTS.md`, `PROJECT_FILES_GUIDE.md`, `AI_NOTES_ARCHIVE.md`, `AUDIT_2026-12-04.md` (docs 24→20); `DEV_RULES` §43 и все ссылки переведены на `FACTS_GENERATED.md`/`archive/`.
+**Гигиена контура:** `sync_johnny.ps1` — уникальный pytest basetemp (битая `%TEMP%\pytest-xz` ломала старт); `pytest.ini` — `asyncio_default_fixture_loop_scope=function`; pytest 31/31, sync завершён.
 
 ## ✅ Итог 13.12.2026 — сеть, разгрузка ПК, предполётная проверка
 

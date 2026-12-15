@@ -1,0 +1,8 @@
+# Деплой релея к Telegram Bot API (обход блокировки *.workers.dev)
+# Бесплатно: Netlify Functions (125k вызовов/мес), домен *.netlify.app не блокируется.
+
+[build]
+  functions = "functions"
+
+[functions]
+  node_bundler = "esbuild"

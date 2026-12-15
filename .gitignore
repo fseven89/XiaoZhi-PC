@@ -25,3 +25,6 @@ _audit/
 rma_content.txt
 *.tmp
 *.bak.*
+
+# Local Netlify folder
+.netlify

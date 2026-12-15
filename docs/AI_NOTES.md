@@ -178,6 +178,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **🔴 Блокер Cloudflare (15.12, только фиксация — решений нет):** Worker `blue-pond-f7d4.justmiker.workers.dev` недоступен из домашней сети — TCP/TLS таймаут/сброс, при том что `cloudflare.com`/`1.1.1.1` = 200 ⇒ **DPI-блок `*.workers.dev` (РФ)**. Ломает пульс СБГЭ (`bridge_watchdog.py`) и Telegram-уведомления (оба шли через воркер). Варианты: Custom Domain (нужен домен) / VPS + `cloud_sentinel.py` / Tailscale. Детали: `workspace/CLOUDFLARE_2026-12-15.md`. Отдельно: токен Telegram-бота — открытым текстом в `ha-config\secrets.yaml` (ротировать).
 
+**➡️ Решение выбрано (15.12, бесплатно, без домена и VPS):** замер доступности с домашнего хоста — `netlify.app` ✅, `hc-ping.com` ✅, `onrender.com`/`railway.app`/`github.io` ✅, а `workers.dev`/`pages.dev`/`vercel.app`/`fly.dev` ❌. Значит: **Telegram → релей на Netlify Functions** (`netlify/functions/tg.mjs`, прозрачный прокси в Bot API), **тревога → healthchecks.io** (dead-man's-switch вместо пульса в Worker). Файлы готовы, ждут деплоя владельцем (аккаунт Netlify бесплатный). Локальный обход DPI фрагментацией ClientHello — проверен, **не работает** (см. сессию 15.12).
+
 ## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
 
 **Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).

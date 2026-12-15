@@ -193,6 +193,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **P0.13 порты/инбокс (15.12):** инбокс :8787 был **без авторизации** и без лимита размера (`rfile.read(clen)` — DoS клиентским заголовком). Добавлен `INBOX_UPLOAD_TOKEN` (`?k=` или `X-Inbox-Token`; пусто = предупреждение в лог) и лимит 25 МБ (403/413). OTA проверен — отдаёт только `/xiaozhi.bin*`. Новый `tools/firewall_scope_ports.ps1`: Allow-правила только для профиля Private (дома Private, в публичной сети порты закрыты). 4 теста → pytest **39/39**. Ссылка инбокса теперь `http://192.168.0.6:8787/?k=<INBOX_UPLOAD_TOKEN>`; правила брандмауэра — `-Apply` от админа.
 
+**P1.8 токен бота (15.12):** корень утечки — HA слал уведомления через **мёртвый Worker**, а URL с токеном лежал в `ha-config/secrets.yaml`. Теперь: `!env_var TELEGRAM_NOTIFY_URL`/`NTFY_NOTIFY_URL` в `configuration.yaml`, значения в `.env`, контейнер получает их через `docker-compose.yml` (пересоздан, 200, ошибок нет); `secrets.yaml` без токена (скан чистый). Готов `tools/rotate_telegram_token.ps1` (скрытый ввод, бэкап, проверка `getMe` через релей). **Осталось:** `/revoke` в BotFather → запустить инструмент. Побочный эффект: HA-уведомления снова работают (через релей).
+
 ## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
 
 **Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).

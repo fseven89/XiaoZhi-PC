@@ -28,6 +28,8 @@ services:
       - "8123:8123"
     environment:
       - TZ=Europe/Moscow
+      - TELEGRAM_NOTIFY_URL=${TELEGRAM_NOTIFY_URL}
+      - NTFY_NOTIFY_URL=${NTFY_NOTIFY_URL}
     volumes:
       - ./ha-config:/config
     logging: *default-logging

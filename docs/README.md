@@ -73,4 +73,4 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 
 ## Архив
 
-- `docs/AI_NOTES_ARCHIVE.md` — исторические итоги 08.12, 10.12 (📦 архив). Актуальное — в `AI_NOTES.md`.
+- `docs/archive/AI_NOTES_ARCHIVE.md` — исторические итоги (📦 архив). Актуальное — в `AI_NOTES.md`.

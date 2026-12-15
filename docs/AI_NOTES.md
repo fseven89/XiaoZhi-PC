@@ -185,6 +185,7 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 **Чистка:** `docs/RMA_EVIDENCE_2026-12-12.md` (v1, битая кодировка) → `docs/archive/`; ссылки в `ROADMAP.md`/`FILES_INDEX.md` обновлены.
 **Зафиксировано:** `DOC_STANDARD.md` §6 дополнен.
 **CI добавлен:** `.github/workflows/ci.yml` (windows-latest) — Docs-as-Code + ruff(F821/E9) + pytest; срабатывает на push в `main`/PR/вручную (владельцу — закоммитить и запушить).
+**Волна 3:** реестр утверждений вынесен в `tools/claims.json` (9 пар; линтер читает файл). Консолидация: в архив ушли `MASTER_FACTS.md`, `PROJECT_FILES_GUIDE.md`, `AI_NOTES_ARCHIVE.md` (docs 24→21); `DEV_RULES` §43 и ссылки переведены на `FACTS_GENERATED.md`.
 
 ## ✅ Итог 13.12.2026 — сеть, разгрузка ПК, предполётная проверка
 

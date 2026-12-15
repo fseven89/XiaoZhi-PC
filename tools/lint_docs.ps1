@@ -85,15 +85,19 @@ if ($headers -notcontains $norm) {
 }
 
 # --- 4. Противоречия: пары взаимоисключающих утверждений в РАЗНЫХ файлах ---
-$contradictions = @(
-    @('память стабильна','память нестабильна'),
-    @('память стабильна','память виновата'),
-    @('память ни при чём','память виновата'),
-    @('память ни при чём','память нестабильна'),
-    @('память, вероятно, ни при чём','память нестабильна'),
-    @('память, вероятно, ни при чём','память виновата'),
-    @('память скорее всего ни при чём','память нестабильна')
-)
+# Реестр пар — во внешнем файле tools/claims.json (правится без изменения линтера).
+$claimsFile = Join-Path $PSScriptRoot 'claims.json'
+$contradictions = @()
+if (Test-Path $claimsFile) {
+    try {
+        $claims = Get-Content $claimsFile -Raw -Encoding UTF8 | ConvertFrom-Json
+        foreach ($p in $claims.pairs) { $contradictions += ,@([string]$p[0], [string]$p[1]) }
+    } catch { Add-Warning "claims.json не прочитан: $($_.Exception.Message)" }
+}
+if ($contradictions.Count -eq 0) {
+    $contradictions = @( @('память стабильна','память нестабильна') )
+    Add-Warning "tools/claims.json пуст/нет — используется минимум по умолчанию"
+}
 foreach ($pair in $contradictions) {
     $a = $pair[0]; $b = $pair[1]
     $filesA = @(); $filesB = @()

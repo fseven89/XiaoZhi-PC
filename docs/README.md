@@ -69,7 +69,7 @@ $s=(Select-String -Path C:\XiaoZhi-PC\.env -Pattern '^CLOUD_HEARTBEAT_SECRET\s*=
 
 ## Architecture Decision Records
 
-- `docs/adr/` — записи архитектурных решений (ADR). Формат: Контекст → Решение → Последствия.
+- `docs/adr/` — записи архитектурных решений (ADR): `0001` (два каскада ИИ), `0002` (Telegram через Netlify-релей). Формат: Контекст → Решение → Последствия.
 
 ## Архив
 

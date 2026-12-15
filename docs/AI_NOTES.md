@@ -184,7 +184,7 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 **Инструменты:** `tools/docs_check.ps1` (lint+check) + VS Code task «Docs: lint + check»; `tools/rotate_ainotes.ps1` (dry-run по умолч.) — сессия 11.12 перенесена в `AI_NOTES_ARCHIVE.md`; `tools/gen_facts.ps1` → `docs/FACTS_GENERATED.md` (45 тулов, HA 2026.11.2, 5 моделей Ollama, WHEA 48ч=2).
 **Чистка:** `docs/RMA_EVIDENCE_2026-12-12.md` (v1, битая кодировка) → `docs/archive/`; ссылки в `ROADMAP.md`/`FILES_INDEX.md` обновлены.
 **Зафиксировано:** `DOC_STANDARD.md` §6 дополнен.
-**CI добавлен:** `.github/workflows/ci.yml` (windows-latest) — Docs-as-Code + ruff(F821/E9) + pytest; срабатывает на push в `main`/PR/вручную (владельцу — закоммитить и запушить).
+**CI работает (✅ #5, 315aac8):** `.github/workflows/ci.yml` (windows-latest, checkout@v5/setup-python@v6) — Docs-as-Code + ruff(F821/E9) + pytest; на push в `main`/PR/вручную. Предыдущие №1–4 падали на шаге pytest — вылечено (портируемые пути, skip wake-word вне репо, `redline_guard` граница `>=`).
 **Волна 3:** реестр утверждений вынесен в `tools/claims.json` (9 пар; линтер читает файл). Консолидация: в архив ушли `MASTER_FACTS.md`, `PROJECT_FILES_GUIDE.md`, `AI_NOTES_ARCHIVE.md`, `AUDIT_2026-12-04.md` (docs 24→20); `DEV_RULES` §43 и все ссылки переведены на `FACTS_GENERATED.md`/`archive/`.
 **Гигиена контура:** `sync_johnny.ps1` — уникальный pytest basetemp (битая `%TEMP%\pytest-xz` ломала старт); `pytest.ini` — `asyncio_default_fixture_loop_scope=function`; pytest 31/31, sync завершён.
 

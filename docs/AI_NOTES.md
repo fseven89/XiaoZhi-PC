@@ -188,6 +188,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 **Волна 3:** реестр утверждений вынесен в `tools/claims.json` (9 пар; линтер читает файл). Консолидация: в архив ушли `MASTER_FACTS.md`, `PROJECT_FILES_GUIDE.md`, `AI_NOTES_ARCHIVE.md`, `AUDIT_2026-12-04.md` (docs 24→20); `DEV_RULES` §43 и все ссылки переведены на `FACTS_GENERATED.md`/`archive/`.
 **Гигиена контура:** `sync_johnny.ps1` — уникальный pytest basetemp (битая `%TEMP%\pytest-xz` ломала старт); `pytest.ini` — `asyncio_default_fixture_loop_scope=function`; pytest 31/31, sync завершён.
 
+**CI-фикс (15.12):** тесты читали абсолютный `C:\XiaoZhi-PC` → переведены на портируемый `Path(__file__).parents[1]` (`tests/conftest.py`, `tests/test_p15_coverage.py`); wake-word тест — `skip`, если нет `xiaozhi-esp32`; `redline_guard.verify_confirmation` — граница `>` → `>=` (детерминированное истечение при `ttl=0`).
+
 ## ✅ Итог 13.12.2026 — сеть, разгрузка ПК, предполётная проверка
 
 **Сеть:**

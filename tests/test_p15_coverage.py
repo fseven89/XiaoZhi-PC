@@ -11,7 +11,10 @@ import sys
 
 import pytest
 
-sys.path.insert(0, r"C:\XiaoZhi-PC")
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 import pc_agent
 from redline_guard import RedLineGuard
 
@@ -39,8 +42,10 @@ def test_backup_create_and_rotation(tmp_path, monkeypatch):
 
 # --- 2. Порог wake word: нижняя граница 0.30 (регрессия правила 04.12) ---
 def test_wake_word_threshold_floor():
-    src = open(r"C:\XiaoZhi-PC\xiaozhi-esp32\main\audio\wake_words\custom_wake_word.cc",
-               encoding="utf-8").read()
+    path = ROOT / "xiaozhi-esp32" / "main" / "audio" / "wake_words" / "custom_wake_word.cc"
+    if not path.exists():
+        pytest.skip("xiaozhi-esp32 не в этом репозитории (клон отдельно)")
+    src = path.read_text(encoding="utf-8")
     # Нижняя граница 0.30 присутствует
     assert "threshold_ < 0.30f" in src, "порог 0.30 не найден в custom_wake_word.cc"
     # Старый потолок 0.45 как КОД удалён (регрессия: молчаливый откат выше 0.45).
@@ -111,7 +116,7 @@ async def test_pipe_handles_mixed_line_endings():
 
 # --- 4. sync_johnny.ps1: синтаксис + обязательные шаги ---
 def test_sync_johnny_syntax_and_steps():
-    path = r"C:\XiaoZhi-PC\sync_johnny.ps1"
+    path = str(ROOT / "sync_johnny.ps1")
     # Синтаксис валиден
     r = subprocess.run(
         ["powershell", "-NoProfile", "-Command",
@@ -130,7 +135,7 @@ def test_sync_johnny_syntax_and_steps():
 
 # --- 5. preflight_johnny.ps1: синтаксис + 9 разделов проверки ---
 def test_preflight_syntax_and_sections():
-    path = r"C:\XiaoZhi-PC\tools\preflight_johnny.ps1"
+    path = str(ROOT / "tools" / "preflight_johnny.ps1")
     r = subprocess.run(
         ["powershell", "-NoProfile", "-Command",
          f"$null = [System.Management.Automation.Language.Parser]::ParseFile('{path}', [ref]$null, [ref]$null); 'OK'"],

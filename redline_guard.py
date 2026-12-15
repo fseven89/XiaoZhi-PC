@@ -98,7 +98,7 @@ class RedLineGuard:
         item = self._pending.pop(code.strip(), None)
         if not item:
             return None
-        if time.time() > item["expires_at"]:
+        if time.time() >= item["expires_at"]:
             return None
         return item["command"]
 

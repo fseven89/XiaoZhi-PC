@@ -182,6 +182,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **✅ Telegram восстановлен (15.12):** релей задеплоен — `https://johnny-tg-relay.netlify.app` (Netlify Function `netlify/functions/tg.mjs`, деплой через `netlify deploy --prod --dir .`). Проверено: `getMe` → 200 `ok:true` (`Xiaohzi_PC_bridge_bot`), тестовое сообщение доставлено (message_id 184). `.env`: `TELEGRAM_API_BASE` пере-keyed с воркера на релей. Заметка: Netlify-сайт по умолчанию был закрыт логином (account `sso_login`) — снято владельцем в Team settings → Visitor access. **Осталось:** тревога (healthchecks.io) + рестарт контура.
 
+**Netlify — что ещё можно (15.12, внесено в ROADMAP P3.27–P3.33):** заменить Worker целиком (Functions + Blobs + Scheduled Function: пульс, `/sbge-status`, cron-тревога); статус-страница «Джонни» с телефона; фото-инбокс вне дома; фан-аут уведомлений (Telegram+ntfy+e-mail); документация как сайт; релеи для других блокировок (шаблон `tg.mjs`); Telegram-webhook вместо polling. Лимиты free: cron ≥ 1 мин, функция ≤ 30 с, расписания — только на publish-деплое.
+
 ## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
 
 **Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).

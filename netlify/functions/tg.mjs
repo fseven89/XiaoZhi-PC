@@ -67,6 +67,8 @@ export default async (req) => {
     init.body = Buffer.from(await req.arrayBuffer());
   }
 
-  const r = await fetch(target, init);
+  const r = await fetch(target, { ...init, signal: AbortSignal.timeout(25000) }).catch(
+    (e) => new Response(`relay: upstream error: ${String(e)}\n`, { status: 504 })
+  );
   return new Response(r.body, { status: r.status, headers: r.headers });
 };

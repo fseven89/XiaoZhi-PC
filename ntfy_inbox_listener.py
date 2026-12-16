@@ -134,19 +134,41 @@ def tg_reply(chat_id: int, text: str):
         _log_inbox("tg_reply failed: " + repr(e))
 
 def tg_download_file(file_id: str, target_path: str) -> tuple:
-    try:
-        r_info = requests.get(f"{TG_API_BASE}/bot{TG_TOKEN}/getFile?file_id={file_id}", timeout=45)
-        if not r_info.ok:
-            return False, f"getFile HTTP {r_info.status_code}: {r_info.text[:120]}"
-        file_path = r_info.json()["result"]["file_path"]
-        r_bin = requests.get(f"{TG_API_BASE}/file/bot{TG_TOKEN}/{file_path}", timeout=60)
-        if r_bin.ok:
-            with open(target_path, "wb") as f:
-                f.write(r_bin.content)
-            return True, "OK"
-        return False, f"download HTTP {r_bin.status_code}"
-    except Exception as e:
-        return False, str(e)
+    """Скачивает файл из Telegram через релей. Возвращает (ok, описание). Все шаги — в лог."""
+    t0 = time.time()
+    steps = {}
+    for attempt in (1, 2):
+        try:
+            r_info = requests.get(f"{TG_API_BASE}/bot{TG_TOKEN}/getFile?file_id={file_id}", timeout=(10, 45))
+            steps["getFile"] = r_info.status_code
+            if not r_info.ok:
+                _log_inbox(f"getFile HTTP {r_info.status_code} (попытка {attempt}): {r_info.text[:120]}")
+                if attempt == 1:
+                    time.sleep(1)
+                    continue
+                return False, f"getFile HTTP {r_info.status_code}: {r_info.text[:120]}"
+            info = r_info.json().get("result", {})
+            file_path = info.get("file_path", "")
+            declared = info.get("file_size", 0)
+            r_bin = requests.get(f"{TG_API_BASE}/file/bot{TG_TOKEN}/{file_path}", timeout=(10, 90))
+            steps["download"] = r_bin.status_code
+            if r_bin.ok:
+                with open(target_path, "wb") as f:
+                    f.write(r_bin.content)
+                _log_inbox(f"скачан {os.path.basename(target_path)}: {len(r_bin.content)} байт (заявлено {declared}), {time.time()-t0:.1f} с, шаги {steps}")
+                return True, "OK"
+            _log_inbox(f"download HTTP {r_bin.status_code} (попытка {attempt}), {time.time()-t0:.1f} с, шаги {steps}")
+            if attempt == 1:
+                time.sleep(1)
+                continue
+            return False, f"download HTTP {r_bin.status_code}: {r_bin.text[:120]}"
+        except Exception as e:
+            _log_inbox(f"скачивание {type(e).__name__} (попытка {attempt}), {time.time()-t0:.1f} с, шаги {steps}: {str(e)[:160]}")
+            if attempt == 1:
+                time.sleep(1)
+                continue
+            return False, f"{type(e).__name__}: {str(e)[:160]}"
+    return False, "неизвестная ошибка"
 
 def telegram_loop():
     if not TG_TOKEN:
@@ -156,6 +178,7 @@ def telegram_loop():
         try:
             r = requests.get(f"{TG_API_BASE}/bot{TG_TOKEN}/getUpdates?timeout=40&offset={offset}", timeout=50)
             if not r.ok:
+                _log_inbox(f"getUpdates HTTP {r.status_code}: {r.text[:120]}")
                 time.sleep(5)
                 continue
             for upd in r.json().get("result", []):
@@ -171,6 +194,14 @@ def telegram_loop():
                     allowed_id = sender_id
                 if sender_id != allowed_id:
                     continue
+
+                _kind = "photo" if msg.get("photo") else ("document" if msg.get("document") else ("text" if msg.get("text") else "other"))
+                _size = 0
+                if msg.get("photo"):
+                    _size = max((p.get("file_size", 0) for p in msg["photo"]), default=0)
+                elif msg.get("document"):
+                    _size = msg["document"].get("file_size", 0)
+                _log_inbox(f"входящее: {_kind} от {sender_id}, {_size} байт")
 
                 ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
                 if "photo" in msg and msg["photo"]:
@@ -201,7 +232,8 @@ def telegram_loop():
                         with open(os.path.join(INBOX_DIR, fname), "w", encoding="utf-8") as tf:
                             tf.write(txt)
                         tg_reply(chat_id, f"✅ Заметка сохранена в inbox ({fname}).")
-        except Exception:
+        except Exception as e:
+            _log_inbox(f"telegram_loop: {type(e).__name__}: {str(e)[:160]}")
             time.sleep(5)
 
 def ntfy_loop():

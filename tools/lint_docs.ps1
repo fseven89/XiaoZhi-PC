@@ -71,10 +71,10 @@ foreach ($f in $mdFiles) {
             $candidate = [System.IO.Path]::GetFullPath((Join-Path $dir $target))
             if (Test-Path $candidate) {
 $targetTxt = Get-Content $candidate -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
-$norm = $anchor.ToLower() -replace '[^a-zа-яё0-9\s-]','' -replace '\s+','-'
+$norm = $anchor.ToLower() -replace '[^a-zа-яё0-9\s-]','' -replace '\s+','-' -replace '-+','-' -replace '^-|-$',''
 # нормализуем ВСЕ заголовки файла и ищем совпадение
 $headers = [regex]::Matches($targetTxt, '(?m)^#{1,6}\s+(.+)$') | ForEach-Object {
-    $_.Groups[1].Value.ToLower() -replace '[^a-zа-яё0-9\s-]','' -replace '\s+','-'
+    $_.Groups[1].Value.ToLower() -replace '[^a-zа-яё0-9\s-]','' -replace '\s+','-' -replace '-+','-' -replace '^-|-$',''
 }
 if ($headers -notcontains $norm) {
                     Add-Warning("ЯКОРЬ НЕ НАЙДЕН: $($f.FullName.Substring($root.Length+1)) -> $($a.Value)")

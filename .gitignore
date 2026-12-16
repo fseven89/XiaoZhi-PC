@@ -28,3 +28,7 @@ rma_content.txt
 
 # Local Netlify folder
 .netlify
+.pytest_cache/
+.ruff_cache/
+.continue/
+build/

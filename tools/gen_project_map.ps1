@@ -21,7 +21,7 @@ $ROOT = "C:\XiaoZhi-PC"
 $SKIP_DIRS = @("venv", "xiaozhi-esp32", "node_modules", ".git", "backups", "logs", "workspace", ".netlify", "__pycache__", ".vscode", "firmware-backup", "vpn-config", "ha-config")
 $TEXT_EXT = @(".py", ".ps1", ".md", ".yml", ".yaml", ".json", ".toml", ".cfg", ".ini", ".txt", ".sh", ".mjs")
 
-function Rel([string]$p) { return $p.Substring($ROOT.Length + 1) }
+. "$PSScriptRoot\_common.ps1"  # общие хелперы (P2.20): Rel/Step/Ok/Warn — без локальных копий
 
 # --- 1. файлы в области видимости ---
 $all = Get-ChildItem $ROOT -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object {

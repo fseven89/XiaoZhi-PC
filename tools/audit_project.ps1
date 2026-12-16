@@ -21,7 +21,7 @@ function FileList([string[]]$masks) {
     Get-ChildItem -Path $ROOT -Recurse -File -Include $masks -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch $EXCL }
 }
-function Rel($p) { $p.Replace("$ROOT\", "") }
+. "$PSScriptRoot\_common.ps1"  # общие хелперы (P2.20) вместо локальной копии Rel
 
 Log "=== 1. БЕЗОПАСНОСТЬ ==="
 $sec = [ordered]@{}

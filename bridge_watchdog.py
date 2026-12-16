@@ -107,15 +107,21 @@ def send_cloud_heartbeat():
         from dotenv import load_dotenv
         import requests
         load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
+        beat_url = os.getenv("CLOUD_HEARTBEAT_URL", "").strip()
         vps_url = os.getenv("CLOUD_VPS_URL", "").strip().rstrip("/")
-        if not vps_url:
+        if not beat_url and not vps_url:
             return
         secret = os.getenv("CLOUD_HEARTBEAT_SECRET", "").strip()
         if not secret:
             _log("Пульс: CLOUD_HEARTBEAT_SECRET не задан")
             return
-        resp = requests.post(f"{vps_url}/sbge-heartbeat",
-                             headers={"X-SBGE-Token": secret}, timeout=10)
+        if beat_url:
+            # P3.27: пульс в релей Netlify (/beat); проверку и тревогу делает функция по расписанию
+            resp = requests.post(beat_url,
+                                 headers={"X-Heartbeat-Token": secret}, timeout=10)
+        else:
+            resp = requests.post(f"{vps_url}/sbge-heartbeat",
+                                 headers={"X-SBGE-Token": secret}, timeout=10)
         if resp.status_code != 200:
             _log("Пульс не принят облаком:", resp.status_code, resp.text[:80])
     except Exception as e:

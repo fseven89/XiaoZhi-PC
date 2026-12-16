@@ -40,5 +40,23 @@ netlify deploy --prod --dir . # создаст сайт, вернёт URL вид
 
 - Держать канал жив (polling `getUpdates`) на free-tier можно: лимит 125k вызовов/мес.
 - При смене бота токен не меняется — релей токен-агностичен (путь `/bot<token>/...`).
-- Пульс СБГЭ (`/sbge-heartbeat`) остаётся на Worker; для него отдельное решение — `healthchecks.io`
-  (домен `hc-ping.com` из дома доступен).
+
+## Пульс «дом жив» (P3.27)
+
+Тот же релей стал сторожем: ноут шлёт пульс, **Netlify проверяет его по расписанию и сам пишет в Telegram** —
+значит тревога сработает, даже если ноут выключен, интернет дома упал или сторож мёртв.
+
+| Кусок | Что делает |
+|---|---|
+| `functions/tg.mjs` → `/beat` | принимает `POST/GET /beat?k=<HEARTBEAT_TOKEN>` (или заголовок `X-Heartbeat-Token`), пишет пульс в Netlify Blobs (`last_beat`) |
+| `functions/check.mjs` | по расписанию `@every 5m` читает пульс: молчание > `STALE_MIN` (15 мин) → тревога в Telegram (не чаще `ALERT_EVERY_MIN` = 60 мин); пульс вернулся → «🟢 снова на связи» |
+
+Переменные сайта (задаются скриптом `tools\netlify_set_env.ps1` из `.env`):
+`HEARTBEAT_TOKEN`, `TG_BOT_TOKEN`, `TG_CHAT_ID`, `STALE_MIN`, `ALERT_EVERY_MIN`.
+
+Со стороны ПК: в `.env` → `CLOUD_HEARTBEAT_URL=https://<сайт>.netlify.app/beat` (если не задан — старый путь
+`CLOUD_VPS_URL/sbge-heartbeat`, который сейчас мёртв). Смысл `CLOUD_HEARTBEAT_SECRET` — общий токен пульса.
+
+> Настройка расписания: в коде `export const config = { schedule: "@every 5m" }`. Так рекомендует Netlify;
+> альтернатива — `[functions."check"] schedule = "@every 5m"` в `netlify.toml`. Минимальный шаг — 1 минута,
+> лимит выполнения — 30 с, расписания работают только на опубликованных деплоях.

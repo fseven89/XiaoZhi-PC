@@ -1,0 +1,9 @@
+{
+  "name": "johnny-netlify-relay",
+  "private": true,
+  "type": "module",
+  "description": "Релей к Telegram Bot API + пульс «дом жив» (P3.27)",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.13"
+  }
+}

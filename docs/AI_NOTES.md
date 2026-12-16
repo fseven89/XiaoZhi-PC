@@ -201,6 +201,8 @@ QEMU-first · сборка только с `-D SDKCONFIG=/project/sdkconfig.dock
 
 **Правила для ИИ (15.12):** создан `AGENTS.md` в корне — операционная карточка (что читать первым, 8 жёстких правил, карта «что где лежит», очередь); SOUL ассистента дополнен пунктом «Доказательство: утверждение без замера — не утверждение; чего не проверял — пиши «не проверял»» + реалии (Docker из Windows, порты, инструменты аудита). Осталось по **P3.46**: `docs/AI_RULES.md` + Continue/Modelfile/промпт Джонни.
 
+**P3.27 пульс «дом жив» (16.12):** замер подтвердил диагноз — `CLOUD_VPS_URL` = мёртвый `blue-pond-*.workers.dev`, пульс уходил в таймаут. Решение на своём релее (без сторонних сервисов): `netlify/functions/tg.mjs` → `/beat` (токен `HEARTBEAT_TOKEN`, запись в Blobs), новый `netlify/functions/check.mjs` — scheduled `@every 5m`: молчание > `STALE_MIN`=15 мин → Telegram-тревога, возврат → «🟢 снова на связи», не чаще `ALERT_EVERY_MIN`=60 мин. На ПК: `bridge_watchdog.send_cloud_heartbeat` предпочитает `CLOUD_HEARTBEAT_URL` (старый путь — фолбэк), в `.env.example` добавлен ключ. Переменные сайта заливает `tools/netlify_set_env.ps1` (значения не печатаются). Добавлен `netlify/package.json` (@netlify/blobs ^11.1.13). **Осталось:** `netlify login` → деплой → проверка тревоги.
+
 ## ✅ Итог 15.12.2026 — Docs-as-Code: модернизация
 
 **Хук версионирован:** `tools/githooks/pre-commit` + `tools/install_hooks.ps1` (`core.hooksPath=tools/githooks`); в хук добавлен `check_docs` (было только `lint_docs`).

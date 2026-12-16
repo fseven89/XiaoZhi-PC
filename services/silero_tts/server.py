@@ -1,4 +1,3 @@
-import io
 
 import torch
 from fastapi import FastAPI
@@ -26,7 +25,6 @@ def health():
 def synthesize(req: TTSRequest):
     speaker = req.speaker if req.speaker in ("aidar", "baya", "kseniya", "xenia", "eugene") else "eugene"
     sr = req.sample_rate if req.sample_rate in (8000, 24000, 48000) else 24000
-    buf = io.BytesIO()
     audio_path = model.save_wav(text=req.text, speaker=speaker, sample_rate=sr, audio_path="/tmp/out.wav")
     with open(audio_path, "rb") as f:
         wav_bytes = f.read()

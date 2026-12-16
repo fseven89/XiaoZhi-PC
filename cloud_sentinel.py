@@ -2,6 +2,7 @@
 # Module: Cloud Sentinel & Failover Monitor (24/7 VPS Node)
 
 import datetime
+import logging
 import os
 import threading
 import time
@@ -9,6 +10,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import requests
 from dotenv import load_dotenv
+
+log = logging.getLogger("XiaoZhi-cloud_sentinel")
 
 load_dotenv()
 
@@ -25,8 +28,8 @@ def send_alert(msg: str):
     try:
         url = "https://" + "ntfy.sh" + f"/{NTFY_TOPIC}?title=XiaoZhi-SBGE-Alert&priority=high&tags=rotating_light"
         requests.post(url, data=msg.encode("utf-8"), timeout=10)
-    except Exception:
-        pass
+    except Exception as e:
+        log.debug("send_alert: подавлено: %s", e)
 
 class HeartbeatHandler(BaseHTTPRequestHandler):
     def do_POST(self):

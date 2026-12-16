@@ -19,7 +19,7 @@ def test_redact_masks_env_values(monkeypatch):
 
 
 def test_redact_masks_patterns():
-    raw = " ".join([FAKE_SK, FAKE_JWT, FAKE_BOT, FAKE_CF])
+    raw = f"{FAKE_SK} {FAKE_JWT} {FAKE_BOT} {FAKE_CF}"
     out = pc_agent._redact_secrets(raw)
     assert FAKE_SK not in out
     assert FAKE_JWT not in out

@@ -61,7 +61,7 @@ def read(path, head=None, tail=None):
     full = os.path.join(BASE, path)
     if not os.path.exists(full):
         return "[нет файла: %s]" % path
-    with open(full, "r", encoding="utf-8", errors="replace") as f:
+    with open(full, encoding="utf-8", errors="replace") as f:
         lines = f.read().splitlines()
     total = len(lines)
     if head and total > head:
@@ -90,7 +90,7 @@ def main():
         out.append(section("СКРИПТ: " + p, mask(read(p))))
 
     try:
-        with open(os.path.join(BASE, "pc_agent.py"), "r", encoding="utf-8", errors="replace") as f:
+        with open(os.path.join(BASE, "pc_agent.py"), encoding="utf-8", errors="replace") as f:
             src = f.read()
         tools = sorted(set(TOOL_RE.findall(src)))
         out.append(section("ИНСТРУМЕНТЫ pc_agent.py (%d)" % len(tools), "\n".join(tools)))
@@ -107,7 +107,7 @@ def main():
         if not os.path.exists(full):
             continue
         hits = []
-        with open(full, "r", encoding="utf-8", errors="replace") as f:
+        with open(full, encoding="utf-8", errors="replace") as f:
             for i, line in enumerate(f, 1):
                 if re.search(rx, line):
                     hits.append("%5d: %s" % (i, line.rstrip()[:150]))

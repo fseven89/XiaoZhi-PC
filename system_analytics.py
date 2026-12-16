@@ -3,10 +3,13 @@
 
 import datetime
 import json
+import logging
 import os
 import re
 import shutil
 from collections import Counter
+
+log = logging.getLogger("XiaoZhi-system_analytics")
 
 BASE_DIR = r"C:\XiaoZhi-PC"
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
@@ -20,7 +23,7 @@ def build_analytics_report() -> str:
         tools = Counter()
         errors = 0
         total_calls = 0
-        with open(audit_p, "r", encoding="utf-8", errors="replace") as f:
+        with open(audit_p, encoding="utf-8", errors="replace") as f:
             for row in f:
                 try:
                     d = json.loads(row)
@@ -29,8 +32,8 @@ def build_analytics_report() -> str:
                     tools[t_name] += 1
                     if "_ERROR" in t_name or "ошибка" in str(d.get("result", "")).lower():
                         errors += 1
-                except Exception:
-                    pass
+                except Exception as e:
+                    log.debug("build_analytics_report: подавлено: %s", e)
         top_str = ", ".join([f"{k} ({v})" for k, v in tools.most_common(5)])
         lines.append(f"\n[1. Активность агента]: Всего вызовов: {total_calls} | Ошибок: {errors}")
         lines.append(f"   Топ инструментов: {top_str}")
@@ -41,18 +44,18 @@ def build_analytics_report() -> str:
     engines = Counter()
     durations = []
     if os.path.exists(ai_p):
-        with open(ai_p, "r", encoding="utf-8", errors="replace") as f:
+        with open(ai_p, encoding="utf-8", errors="replace") as f:
             for row in f:
                 try:
                     d = json.loads(row)
                     engines[d.get("model", "unknown")] += 1
                     if d.get("duration_sec"):
                         durations.append(float(d["duration_sec"]))
-                except Exception:
-                    pass
+                except Exception as e:
+                    log.debug("build_analytics_report: подавлено: %s", e)
     avr_switches = 0
     if os.path.exists(sbge_p):
-        with open(sbge_p, "r", encoding="utf-8", errors="replace") as f:
+        with open(sbge_p, encoding="utf-8", errors="replace") as f:
             for row in f:
                 if "AVR_FAILOVER" in row or "DGU_ACTIVE" in row:
                     avr_switches += 1
@@ -67,7 +70,7 @@ def build_analytics_report() -> str:
         sram_vals = []
         bat_levels = []
         wifi_drops = 0
-        with open(esp_p, "r", encoding="utf-8", errors="replace") as f:
+        with open(esp_p, encoding="utf-8", errors="replace") as f:
             for row in f.readlines()[-1000:]:
                 m_sram = re.search(r"minimal sram:\s*(\d+)", row)
                 if m_sram:
@@ -82,7 +85,7 @@ def build_analytics_report() -> str:
         lines.append(f"\n[3. Телеметрия платы ESP32-S3]: Мин. свободная SRAM: {min_sram} байт | Заряд АКБ: {last_bat}% | Сбоев Wi-Fi: {wifi_drops}")
 
     # 4. Ресурсы диска и бэкапы
-    total, used, free = shutil.disk_usage("C:\\")
+    _total, _used, free = shutil.disk_usage("C:\\")
     free_gb = round(free / (1024**3), 1)
     backups_cnt = len(os.listdir(os.path.join(BASE_DIR, "backups"))) if os.path.exists(os.path.join(BASE_DIR, "backups")) else 0
     lines.append(f"\n[4. Хост и страховка]: Свободно на диске C: {free_gb} ГБ | ZIP-бэкапов в архиве: {backups_cnt}")

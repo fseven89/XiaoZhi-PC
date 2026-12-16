@@ -81,7 +81,7 @@ else:
             print(f"      {u}")
 print()
 print("=== отдельно: незашифрованные копии .env ===")
-for dp, dn, fn in os.walk(os.path.join(BASE, "backups")):
+for dp, _dn, fn in os.walk(os.path.join(BASE, "backups")):
     for f in fn:
         if f.startswith(".env"):
             p = os.path.join(dp, f)

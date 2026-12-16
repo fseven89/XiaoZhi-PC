@@ -253,7 +253,7 @@ def main():
     contents = {}
     for fname, label, path, old, new in REPLACEMENTS:
         if path not in contents:
-            with open(path, "r", encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 contents[path] = f.read()
 
     ok = True
@@ -284,9 +284,9 @@ def main():
                 f.write(contents[path])
 
     # верификация
-    with open(PY, "r", encoding="utf-8") as f:
+    with open(PY, encoding="utf-8") as f:
         py = f.read()
-    with open(FPG, "r", encoding="utf-8") as f:
+    with open(FPG, encoding="utf-8") as f:
         fpg = f.read()
     checks = [
         ("_llm_cache_get определён", "_def _llm_cache_get" in py.replace("def _llm_cache_get", "_def _llm_cache_get")),

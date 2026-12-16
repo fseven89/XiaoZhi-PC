@@ -52,8 +52,8 @@ def _rotate_child_err_log(max_bytes=5 * 1024 * 1024, keep=3):
             if os.path.exists(oldest):
                 os.remove(oldest)
             os.replace(CHILD_ERR_LOG, f"{CHILD_ERR_LOG}.1")
-    except Exception:
-        pass  # best-effort: не роняем мост
+    except Exception as e:
+        logger.debug("_rotate_child_err_log: подавлено: %s", e)
 
 
 
@@ -65,8 +65,8 @@ def _touch_heartbeat():
     try:
         with open(HEARTBEAT_PATH, "w", encoding="utf-8") as f:
             f.write(str(int(time.time())))
-    except Exception:
-        pass
+    except Exception as e:
+        logger.debug("_touch_heartbeat: подавлено: %s", e)
 
 
 async def pipe_stdin_to_ws(proc, ws):
@@ -120,8 +120,8 @@ async def health_loop(ws):
             logger.warning("Проверка соединения с облаком не прошла (%r) - переподключаюсь.", e)
             try:
                 await ws.close()
-            except Exception:
-                pass
+            except Exception as e:
+                logger.debug("health_loop: подавлено: %s", e)
             return
         _touch_heartbeat()
 
@@ -144,7 +144,7 @@ async def run_bridge(target_script: str):
                 logger.info("[OK] Подключено к XiaoZhi. Запускаю дочерний MCP-сервер.")
                 _touch_heartbeat()
                 _rotate_child_err_log()
-                with open(CHILD_ERR_LOG, "a", encoding="utf-8") as child_err:
+                with open(CHILD_ERR_LOG, "a", encoding="utf-8") as child_err:  # noqa: ASYNC230 — короткое открытие журнала дочернего процесса
                     proc = await asyncio.create_subprocess_exec(
                         sys.executable, script_path,
                         stdin=asyncio.subprocess.PIPE,
@@ -187,8 +187,8 @@ async def run_bridge(target_script: str):
                 except Exception:
                     try:
                         proc.kill()
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        logger.debug("run_bridge: подавлено: %s", e)
                 logger.info("Дочерний процесс остановлен, сирот не осталось.")
 
         await asyncio.sleep(RECONNECT_DELAY)

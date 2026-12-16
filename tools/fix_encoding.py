@@ -111,7 +111,7 @@ def main():
     path = sys.argv[1]
     do_apply = "--apply" in sys.argv
 
-    with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
+    with open(path, encoding="utf-8", errors="surrogateescape", newline="") as f:
         original = f.read()
 
     new_lines = []

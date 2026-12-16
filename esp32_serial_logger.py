@@ -33,8 +33,8 @@ def _rotate_serial_logger_log(max_bytes=5 * 1024 * 1024, keep=3):
             if os.path.exists(oldest):
                 os.remove(oldest)
             os.replace(LOGGER_LOG, f"{LOGGER_LOG}.1")
-    except Exception:
-        pass  # best-effort: не роняем логгер
+    except Exception as e:
+        _log(f"_rotate_serial_logger_log: подавлено: {e!r}")
 
 def _log(msg):
     try:
@@ -42,8 +42,8 @@ def _log(msg):
         with open(LOGGER_LOG, "a", encoding="utf-8") as f:
             ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             f.write("[%s] pid=%d %s\n" % (ts, os.getpid(), msg))
-    except Exception:
-        pass
+    except Exception as e:
+        _log(f"_log: подавлено: {e!r}")
 
 def acquire_singleton():
     """Второй экземпляр выходит сразу: читатель COM6 должен быть один."""
@@ -68,7 +68,7 @@ def trim_log():
     if not os.path.exists(LOG_FILE) or os.path.getsize(LOG_FILE) <= MAX_BYTES:
         return
     try:
-        with open(LOG_FILE, "r", encoding="utf-8", errors="replace") as f:
+        with open(LOG_FILE, encoding="utf-8", errors="replace") as f:
             lines = f.readlines()
         keep_n = max(100, MAX_BYTES // 2 // 80)
         tail = lines[-keep_n:] if len(lines) > keep_n else lines
@@ -142,8 +142,8 @@ def main():
         finally:
             try:
                 ser.close()
-            except Exception:
-                pass
+            except Exception as e:
+                _log(f"main: подавлено: {e!r}")
             _log("сессия COM6 закрыта")
         time.sleep(2)
 

@@ -39,7 +39,7 @@ def transcribe_audio(audio_bytes: bytes) -> str:
         tmp_path = f.name
     try:
         model = get_whisper()
-        segments, info = model.transcribe(tmp_path, language="ru")
+        segments, _info = model.transcribe(tmp_path, language="ru")
         return "".join(s.text for s in segments).strip()
     finally:
         os.unlink(tmp_path)

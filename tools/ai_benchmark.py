@@ -20,7 +20,7 @@ load_dotenv(ROOT / ".env", override=True)
 
 SYS = "Ты инженер. Отвечай кратко и по делу, без воды."
 
-LOG_SAMPLE = "\n".join([
+LOG_SAMPLE = "\n".join([  # noqa: FLY002 — пример лога, join читаемее f-строки
     "1: 10:00:01 INFO  Ввод №1: запрос к облаку ok",
     "2: 10:00:03 ERROR Ввод №1: HTTP 401 Unauthorized (ключ не принят)",
     "3: 10:00:03 WARN  АВР: переключаюсь на Ввод №2",

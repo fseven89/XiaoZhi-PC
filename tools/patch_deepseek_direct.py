@@ -38,7 +38,7 @@ def main():
             print(f"ПРОПУСК (нет файла): {fn}")
             continue
         shutil.copy2(path, os.path.join(bakdir, fn))
-        with open(path, "r", encoding="utf-8", newline="") as f:
+        with open(path, encoding="utf-8", newline="") as f:
             content = f.read()
         changed = False
         for old, new in repls:
@@ -54,7 +54,7 @@ def main():
             with open(path, "w", encoding="utf-8", newline="") as f:
                 f.write(content)
             # подтверждение
-            with open(path, "r", encoding="utf-8", newline="") as f:
+            with open(path, encoding="utf-8", newline="") as f:
                 check = f.read()
             assert OLD_AGENT not in check and OLD_FAILOVER not in check, f"ОШИБКА: старая строка осталась в {fn}"
             print(f"  ПОДТВЕРЖДЕНО: {fn} обновлён")

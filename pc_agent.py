@@ -52,8 +52,8 @@ def _rotate_if_big(path: str, max_bytes: int = 5 * 1024 * 1024, keep: int = 3) -
         if os.path.exists(oldest):
             os.remove(oldest)
         os.replace(path, f"{path}.1")
-    except Exception:
-        pass  # ротация не должна ронять логгер
+    except Exception as e:
+        _log_exception(e, "_rotate_if_big")
 
 
 def _log_exception(e: Exception, context: str) -> None:
@@ -68,8 +68,9 @@ def _log_exception(e: Exception, context: str) -> None:
         }
         with open(AUDIT_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except Exception:
-        pass  # логгер не должен ронять основной поток
+    except Exception as err:
+        # Писать в аудит не удалось; в _log_exception не идём — это была бы рекурсия
+        print(f"audit write failed: {err!r}", file=__import__("sys").stderr)
 
 import base64 as _b64
 
@@ -87,9 +88,9 @@ def _get_telegram_config() -> tuple[str, str, str]:
         owner_file = os.path.join(LOGS_DIR, "tg_owner_id.txt")
         if os.path.exists(owner_file):
             try:
-                chat_id = open(owner_file, "r", encoding="utf-8").read().strip()
-            except Exception:
-                pass
+                chat_id = open(owner_file, encoding="utf-8").read().strip()
+            except Exception as e:
+                _log_exception(e, "_get_telegram_config")
     return token, api_base, chat_id
 
 def _send_via_telegram_text(text: str, screenshot_path: str = "") -> tuple[bool, str]:
@@ -160,7 +161,7 @@ def _transliterate_filename(name: str) -> str:
 def _load_state() -> dict:
     if os.path.exists(STATE_FILE):
         try:
-            with open(STATE_FILE, "r", encoding="utf-8") as f:
+            with open(STATE_FILE, encoding="utf-8") as f:
                 return json.load(f)
         except Exception as e:
             _log_exception(e, "state.json read — режим сброшен на DEFAULT_MODE")
@@ -225,8 +226,8 @@ def _log_ai_decision(engine: str, model: str, prompt: str, response: str, durati
         _rotate_if_big(AI_AUDIT_FILE)
         with open(AI_AUDIT_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + chr(10))
-    except Exception:
-        pass
+    except Exception as e:
+        _log_exception(e, "_log_ai_decision")
 
 def _log_event(tool_name: str, args: dict, result: str):
     entry = {
@@ -240,8 +241,8 @@ def _log_event(tool_name: str, args: dict, result: str):
         _rotate_if_big(AUDIT_FILE)
         with open(AUDIT_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
+    except Exception as e:
+        _log_exception(e, "_log_event")
 
 def _create_auto_backup(reason: str = "auto") -> str:
     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -279,8 +280,8 @@ def _create_auto_backup(reason: str = "auto") -> str:
     for old_bkp in all_bkp[:-5]:
         try:
             os.remove(old_bkp)
-        except Exception:
-            pass
+        except Exception as e:
+            _log_exception(e, "_create_auto_backup")
     return os.path.basename(zip_path)
 
 @mcp.tool()
@@ -288,7 +289,7 @@ def get_johnny_audit_log(limit: int = 10) -> str:
     """Возвращает последние записи из журнала действий Джонни."""
     if not os.path.exists(AUDIT_FILE):
         return "Журнал действий пока пуст."
-    with open(AUDIT_FILE, "r", encoding="utf-8") as f:
+    with open(AUDIT_FILE, encoding="utf-8") as f:
         lines = f.readlines()[-limit:]
     return "\n".join(f"[{json.loads(l)['timestamp']}] ({json.loads(l)['mode']}) {json.loads(l)['tool']} -> {json.loads(l)['result'][:120]}" for l in lines)
 
@@ -396,7 +397,7 @@ def run_safe_powershell(command: str) -> str:
         utf8_cmd = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + command
         result = subprocess.run(["powershell", "-NoProfile", "-Command", utf8_cmd], cwd=WORKSPACE_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20, check=False)
         out = result.stdout.strip() if result.returncode == 0 else result.stderr.strip()
-        res = out if out else "Команда выполнена."
+        res = out or "Команда выполнена."
     except Exception as e:
         res = f"Ошибка: {e!s}"
     _log_event("run_safe_powershell", {"command": command, "backup": bkp_name}, res)
@@ -479,7 +480,7 @@ def search_workspace_docs(query: str) -> str:
             if fname.endswith((".txt", ".md", ".py", ".json", ".yaml", ".log")):
                 fpath = os.path.join(root, fname)
                 try:
-                    with open(fpath, "r", encoding="utf-8", errors="ignore") as f:
+                    with open(fpath, encoding="utf-8", errors="ignore") as f:
                         for idx, line in enumerate(f, 1):
                             if q in line.lower():
                                 matches.append(f"{fname} (стр. {idx}): {line.strip()[:120]}")
@@ -536,8 +537,8 @@ def phone_send_ntfy(message: str, attach_screenshot: bool = False) -> str:
         if tmp_path and os.path.exists(tmp_path):
             try:
                 os.remove(tmp_path)
-            except Exception:
-                pass
+            except Exception as e:
+                _log_exception(e, "phone_send_ntfy")
 
     _log_event("phone_send_ntfy_fallback", {"message": message[:80], "screenshot": attach_screenshot}, res)
     return res
@@ -545,7 +546,7 @@ def phone_send_ntfy(message: str, attach_screenshot: bool = False) -> str:
 @mcp.tool()
 def pc_get_weather(city: str = "") -> str:
     """Получает текущую погоду без API-ключей."""
-    target = city.strip() if city.strip() else os.getenv("DEFAULT_CITY", "Saint-Petersburg")
+    target = city.strip() or os.getenv("DEFAULT_CITY", "Saint-Petersburg")
     url = "https://" + "wttr.in" + f"/{target}?format=3&lang=ru"
     try:
         r = requests.get(url, timeout=8)
@@ -564,7 +565,7 @@ def manage_notes(action: str, text: str = "") -> str:
             f.write(f"- {text.strip()}\n")
         res = f"Записано: {text.strip()}"
     elif action == "read":
-        res = open(notes_file, "r", encoding="utf-8").read().strip() if os.path.exists(notes_file) else "Заметок нет."
+        res = open(notes_file, encoding="utf-8").read().strip() if os.path.exists(notes_file) else "Заметок нет."
     elif action == "clear":
         open(notes_file, "w", encoding="utf-8").close()
         res = "Заметки очищены."
@@ -622,8 +623,8 @@ def capture_esp32_logs(seconds: int = 10) -> str:
         try:
             if os.path.exists(pause_flag):
                 os.remove(pause_flag)
-        except Exception:
-            pass
+        except Exception as e:
+            _log_exception(e, "capture_esp32_logs")
     _log_event("capture_esp32_logs", {"port": esp_port}, res)
     return res
 
@@ -802,13 +803,13 @@ def _llm_cache_get(key: str):
     import json
     import time
     try:
-        with open(_LLM_CACHE_FILE, "r", encoding="utf-8") as f:
+        with open(_LLM_CACHE_FILE, encoding="utf-8") as f:
             data = json.load(f)
         rec = data.get(key)
         if rec and (time.time() - rec.get("ts", 0)) < _LLM_CACHE_TTL:
             return rec.get("answer")
-    except Exception:
-        pass
+    except Exception as e:
+        _log_exception(e, "_llm_cache_get")
     return None
 
 
@@ -818,7 +819,7 @@ def _llm_cache_put(key: str, answer: str) -> None:
     try:
         data = {}
         if os.path.exists(_LLM_CACHE_FILE):
-            with open(_LLM_CACHE_FILE, "r", encoding="utf-8") as f:
+            with open(_LLM_CACHE_FILE, encoding="utf-8") as f:
                 data = json.load(f)
         data[key] = {"ts": time.time(), "answer": answer}
         if len(data) > 200:
@@ -826,8 +827,8 @@ def _llm_cache_put(key: str, answer: str) -> None:
                 del data[k]
         with open(_LLM_CACHE_FILE, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
-    except Exception:
-        pass
+    except Exception as e:
+        _log_exception(e, "_llm_cache_put")
 
 
 def _call_gemini_proxy(sys_prompt: str, user_prompt: str, temp: float = 0.3) -> str:
@@ -920,11 +921,11 @@ def _gather_live_project_context() -> str:
     for doc in ["HARDWARE_PASSPORT.md", "ARCHITECTURE.md"]:
         p = os.path.join(BASE_DIR, doc)
         if os.path.exists(p):
-            with open(p, "r", encoding="utf-8", errors="ignore") as f:
+            with open(p, encoding="utf-8", errors="ignore") as f:
                 parts.append(f"=== {doc} ===" + nl + f.read()[:3500])
     live_log = os.path.join(LOGS_DIR, "esp32_live.log")
     if os.path.exists(live_log):
-        with open(live_log, "r", encoding="utf-8", errors="ignore") as lf:
+        with open(live_log, encoding="utf-8", errors="ignore") as lf:
             tail = lf.readlines()[-25:]
             parts.append("=== ЖИВОЙ ЛОГ ESP32-S3 (esp32_live.log) ===" + nl + "".join(tail))
     return (nl + nl).join(parts)
@@ -938,16 +939,16 @@ def delegate_deep_task(goal: str, output_filename: str = "report.md", send_to_ph
     try:
         git_log = subprocess.check_output(["git", "-C", BASE_DIR, "log", "-n", "15", "--pretty=format:%ad | %s", "--date=short"], text=True, encoding="utf-8", errors="ignore")
         context_parts.append("=== ИСТОРИЯ КОММИТОВ GIT ===" + nl + git_log)
-    except Exception:
-        pass
+    except Exception as e:
+        _log_exception(e, "delegate_deep_task")
     context_parts.append(_gather_live_project_context())
     for doc in ["README.md"]:
         p = os.path.join(BASE_DIR, doc)
         if os.path.exists(p):
-            with open(p, "r", encoding="utf-8", errors="ignore") as df:
+            with open(p, encoding="utf-8", errors="ignore") as df:
                 context_parts.append(f"=== {doc} ===" + nl + df.read()[:3000])
     if os.path.exists(AUDIT_FILE):
-        with open(AUDIT_FILE, "r", encoding="utf-8", errors="ignore") as af:
+        with open(AUDIT_FILE, encoding="utf-8", errors="ignore") as af:
             lines = af.readlines()[-40:]
             context_parts.append("=== ПОСЛЕДНИЕ ДЕЙСТВИЯ В АУДИТ-ЛОГЕ ===" + nl + "".join(lines)[:4000])
 
@@ -1035,7 +1036,7 @@ def ask_local_ollama(prompt: str, model: str = "johnny-tuned") -> str:
         answer = data.get("message", {}).get("content", "").strip()
         eval_count = data.get("eval_count", 0)
         _log_ai_decision("ollama_local", model, prompt, answer, dt, eval_count)
-        res = answer if answer else "Локальная модель вернула пустой ответ."
+        res = answer or "Локальная модель вернула пустой ответ."
     except Exception as e:
         res = f"Локальный сервер Ollama недоступен: {e!s}"
     _log_event("ask_local_ollama", {"model": model, "prompt": prompt[:60]}, res[:200])
@@ -1081,7 +1082,7 @@ def read_esp32_live_logs(lines: int = 40) -> str:
     log_p = os.path.join(LOGS_DIR, "esp32_live.log")
     if not os.path.exists(log_p):
         return "Файл esp32_live.log пока пуст (убедитесь, что колонка подключена к COM6)."
-    with open(log_p, "r", encoding="utf-8", errors="replace") as f:
+    with open(log_p, encoding="utf-8", errors="replace") as f:
         tail = f.readlines()[-min(lines, 150):]
     return "".join(tail) if tail else "Лог пуст."
 
@@ -1135,7 +1136,7 @@ def confirm_redline_action(code: str) -> str:
     try:
         result = subprocess.run(["powershell", "-NoProfile", "-Command", cmd], cwd=WORKSPACE_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
         out = result.stdout.strip() if result.returncode == 0 else result.stderr.strip()
-        res = out if out else "Команда точки невозврата выполнена."
+        res = out or "Команда точки невозврата выполнена."
     except Exception as e:
         res = f"Ошибка выполнения: {e!s}"
     _log_event("confirm_redline_action", {"code": code, "backup": bkp_name}, res)
@@ -1267,8 +1268,8 @@ def speak_johnny_voice(text: str, speaker: str = "eugene") -> str:
     try:
         import io
 
-        import scipy.io.wavfile as wavfile
         import sounddevice as sd
+        from scipy.io import wavfile
         resp = requests.post(
             "http://localhost:8010/tts",
             json={"text": clean_txt, "speaker": speaker, "sample_rate": 24000},
@@ -1328,7 +1329,7 @@ def pc_get_token_usage(hours: int = 24) -> str:
     cutoff = datetime.datetime.now() - datetime.timedelta(hours=hours)
     stats = {}
     try:
-        with open(AI_AUDIT_FILE, "r", encoding="utf-8") as f:
+        with open(AI_AUDIT_FILE, encoding="utf-8") as f:
             for line in f:
                 try:
                     entry = json.loads(line)
@@ -1338,7 +1339,8 @@ def pc_get_token_usage(hours: int = 24) -> str:
                     model = entry.get("model", "unknown")
                     tokens = entry.get("tokens", 0)
                     stats[model] = stats.get(model, 0) + tokens
-                except Exception:
+                except Exception as e:
+                    _log_exception(e, "pc_get_token_usage")
                     continue
     except FileNotFoundError:
         return f"Файл {AI_AUDIT_FILE} не найден."
@@ -1362,7 +1364,7 @@ def docker_container_stats() -> str:
         if result.returncode != 0:
             return f"Ошибка docker stats: {result.stderr.strip()[:200]}"
         out = result.stdout.strip()
-        return out if out else "Контейнеры не запущены (или docker не отвечает)."
+        return out or "Контейнеры не запущены (или docker не отвечает)."
     except FileNotFoundError:
         return "docker не найден в PATH."
     except Exception as e:

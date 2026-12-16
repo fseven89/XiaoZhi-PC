@@ -1,10 +1,13 @@
 import datetime
 import json
+import logging
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import psutil
+
+log = logging.getLogger("XiaoZhi-self_learning_engine")
 
 BASE_DIR = Path(r"C:\XiaoZhi-PC")
 LOGS_DIR = BASE_DIR / "logs"
@@ -16,8 +19,8 @@ def _load_lessons() -> dict[str, Any]:
     if LESSONS_FILE.exists():
         try:
             return json.loads(LESSONS_FILE.read_text(encoding="utf-8"))
-        except Exception:
-            pass
+        except Exception as e:
+            log.debug("_load_lessons: подавлено: %s", e)
     return {
         "updated_at": None,
         "total_cycles": 0,
@@ -51,8 +54,8 @@ def _save_lessons(data: dict[str, Any]) -> None:
     except Exception:
         try:
             os.unlink(tmp_path)
-        except Exception:
-            pass
+        except Exception as e:
+            log.debug("_save_lessons: подавлено: %s", e)
         raise
 
 
@@ -90,7 +93,8 @@ def analyze_logs_and_learn(
                 if any(k in res_lower for k in ["ошибка", "error", "сбой", "timed out", "winerror", "denied", "blocked", "разрушение"]):
                     sig = f"{tool}: {res[:90]}"
                     error_patterns[sig] += 1
-            except Exception:
+            except Exception as e:
+                log.debug("analyze_logs_and_learn: подавлено: %s", e)
                 continue
 
     # Контур 2: Анализ живых диалогов и событий речи из esp32_live.log

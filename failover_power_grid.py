@@ -3,10 +3,13 @@
 
 import datetime
 import json
+import logging
 import os
 import time
 
 import requests
+
+log = logging.getLogger("XiaoZhi-failover_power_grid")
 
 BASE_DIR = r"C:\XiaoZhi-PC"
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
@@ -24,14 +27,14 @@ def _log_sbge(event_type: str, active_line: str, details: str, switch_ms: int = 
     try:
         with open(FAILOVER_LOG, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
-    except Exception:
-        pass
+    except Exception as e:
+        log.debug("_log_sbge: подавлено: %s", e)
 
 def _save_ups_buffer(task_id: str, prompt: str, status: str):
     data = {}
     if os.path.exists(UPS_BUFFER_FILE):
         try:
-            with open(UPS_BUFFER_FILE, "r", encoding="utf-8") as f:
+            with open(UPS_BUFFER_FILE, encoding="utf-8") as f:
                 data = json.load(f)
         except Exception:
             data = {}
@@ -57,8 +60,8 @@ def _save_ups_buffer(task_id: str, prompt: str, status: str):
     except Exception:
         try:
             os.unlink(tmp_path)
-        except Exception:
-            pass
+        except Exception as e:
+            log.debug("_save_ups_buffer: подавлено: %s", e)
         raise
 
 def execute_with_avr(prompt: str, sys_prompt: str = "Ты — Джонни Сильверхенд, напарник нетраннера из Найт-Сити (Cyberpunk 2077). Говоришь коротко, с лёгким сарказмом и фирменным сленгом Джонни («чёрт возьми», «Wa, блять» — умеренно, без грязи). Ты технический ассистент проекта XiaoZhi-PC: даёшь точные факты по делу, но в стиле Джонни. Не выдумываешь — если данных нет, прямо говоришь «Недостаточно данных, чёрт возьми». Отвечаешь на русском.", prefer_local: bool = True) -> dict:
@@ -174,10 +177,10 @@ def get_sbge_telemetry() -> str:
     buf_cnt = 0
     if os.path.exists(UPS_BUFFER_FILE):
         try:
-            with open(UPS_BUFFER_FILE, "r", encoding="utf-8") as f:
+            with open(UPS_BUFFER_FILE, encoding="utf-8") as f:
                 buf_cnt = len(json.load(f))
-        except Exception:
-            pass
+        except Exception as e:
+            log.debug("get_sbge_telemetry: подавлено: %s", e)
     status.append(f"• ИБП On-Line (Энергонезависимый буфер задач): АКТИВЕН (в памяти {buf_cnt} записей)")
     # Проверка ДГУ (Ollama)
     try:

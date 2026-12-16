@@ -148,7 +148,7 @@ def test_preflight_syntax_and_sections():
 def test_redline_dlp_blocks_secret_in_command():
     guard = RedLineGuard()
     # Команда с секретом в аргументе → DLP_BLOCK (не POINT_OF_NO_RETURN)
-    status, reason, code = guard.analyze_command(
+    status, _reason, code = guard.analyze_command(
         "echo ghp_1234567890abcdef1234567890abcdef1234")
     assert status == "DLP_BLOCK", f"ожидался DLP_BLOCK, получен {status}"
     assert code is None

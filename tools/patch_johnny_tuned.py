@@ -26,7 +26,7 @@ def main():
             continue
         # бэкап
         shutil.copy2(path, os.path.join(bakdir, fn))
-        with open(path, "r", encoding="utf-8", newline="") as f:
+        with open(path, encoding="utf-8", newline="") as f:
             content = f.read()
         cnt = content.count(OLD)
         if cnt == 0:
@@ -37,7 +37,7 @@ def main():
         with open(path, "w", encoding="utf-8", newline="") as f:
             f.write(new_content)
         # перечитать + подтвердить
-        with open(path, "r", encoding="utf-8", newline="") as f:
+        with open(path, encoding="utf-8", newline="") as f:
             check = f.read()
         assert OLD not in check, f"ОШИБКА: остались вхождения в {fn}"
         print(f"ЗАМЕНЕНО {cnt} шт в {fn}")

@@ -1,5 +1,27 @@
 # === pythonw stderr redirect (v8: + ротация P0.2) ===
+# P2.16: логгер определён ДО первых использований — _log вызывается уже в блоке
+# перенаправления pythonw ниже (модульный уровень), поэтому определение живёт здесь.
+import contextlib as _log_ctx
+import logging as _log_mod
+import logging.handlers as _log_handlers
+import os as _log_os
 import sys as _sys_pw
+
+WD_LOG = r"C:\XiaoZhi-PC\logs\bridge_watchdog.log"
+_wd_logger = _log_mod.getLogger("bridge_watchdog")
+_wd_logger.setLevel(_log_mod.INFO)
+with _log_ctx.suppress(Exception):
+    _log_os.makedirs(_log_os.path.dirname(WD_LOG), exist_ok=True)
+    _wd_handler = _log_handlers.RotatingFileHandler(WD_LOG, maxBytes=1000000, backupCount=3, encoding="utf-8")
+    _wd_handler.setFormatter(_log_mod.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
+    _wd_logger.addHandler(_wd_handler)
+
+
+def _log(*parts):
+    """Единственный канал вывода сторожа: logs/bridge_watchdog.log."""
+    # suppress: падение логгера не должно ронять сторож
+    with _log_ctx.suppress(Exception):
+        _wd_logger.info(" ".join(str(p) for p in parts))
 
 if _sys_pw.executable.lower().endswith("pythonw.exe"):
     try:
@@ -13,14 +35,14 @@ if _sys_pw.executable.lower().endswith("pythonw.exe"):
                     if _pw_os.path.exists(_src):
                         _pw_os.replace(_src, f"{_pw_log_path}.{_i + 1}")
                 _pw_os.replace(_pw_log_path, f"{_pw_log_path}.1")
-        except Exception:
-            pass
+        except Exception as e:
+            _log("<module>: подавлена ошибка", repr(e))
         _log_pw = open(_pw_log_path, "a", encoding="utf-8", buffering=1)
         _sys_pw.stdout = _log_pw
         _sys_pw.stderr = _log_pw
         print("=== pythonw start, pid=" + str(__import__("os").getpid()) + " ===")
-    except Exception:
-        pass
+    except Exception as e:
+        _log("<module>: подавлена ошибка", repr(e))
 # === END pythonw redirect ===
 
 # === XIAOZHI ARMOR: NAMED MUTEX v10 (08.12: заменён file-lock на именованный мютекс Windows) ===
@@ -44,22 +66,22 @@ if not _MUTEX or _KERNEL32.GetLastError() == 183:  # NULL = отказ; 183 = у
     try:
         with open(_GUARD_LOG, "a", encoding="utf-8") as _gf:
             _gf.write("[pid=" + str(_MY_PID) + " t=" + str(int(_time.time())) + "] DENIED: named mutex exists\n")
-    except Exception:
-        pass
+    except Exception as e:
+        _log("<module>: подавлена ошибка", repr(e))
     _os._exit(0)
 try:
     with open(_GUARD_LOG, "a", encoding="utf-8") as _gf:
         _gf.write("[pid=" + str(_MY_PID) + " t=" + str(int(_time.time())) + "] ACQUIRED: named mutex\n")
-except Exception:
-    pass
+except Exception as e:
+    _log("<module>: подавлена ошибка", repr(e))
 # === END NAMED MUTEX ===
 
 def _glog(msg):
     try:
         with open(_GUARD_LOG, "a", encoding="utf-8") as f:
             f.write("[pid=" + str(_MY_PID) + " t=" + str(int(_time.time())) + "] " + str(msg) + "\n")
-    except Exception:
-        pass
+    except Exception as e:
+        _log("_glog: подавлена ошибка", repr(e))
 # === END FILE-LOCK v9 (удалён 08.12: заменён именованным мютексом v10 выше) ===
 
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
@@ -87,8 +109,8 @@ def ensure_ollama_running():
         with urllib.request.urlopen("http://localhost:11434/api/tags", timeout=2) as resp:
             if resp.status == 200:
                 return
-    except Exception:
-        pass
+    except Exception as e:
+        _log("ensure_ollama_running: подавлена ошибка", repr(e))
 
     ollama_bin = shutil.which("ollama")
     if not ollama_bin:
@@ -106,8 +128,8 @@ def ensure_ollama_running():
                 stderr=subprocess.DEVNULL,
                 creationflags=creation_flags
             )
-        except Exception:
-            pass
+        except Exception as e:
+            _log("ensure_ollama_running: подавлена ошибка", repr(e))
 
 
 def send_cloud_heartbeat():
@@ -148,7 +170,7 @@ def check_xiaozhi_cloud():
     import urllib.request
     try:
         # TCP+TLS до api.xiaozhi.me: любой HTTP-ответ (включая 404) = сервер жив
-        with urllib.request.urlopen("https://api.xiaozhi.me", timeout=5) as resp:
+        with urllib.request.urlopen("https://api.xiaozhi.me", timeout=5):
             pass
     except urllib.error.HTTPError:
         # 4xx/5xx — сервер ответил, значит жив (HTTPError перехватывается ПЕРЕД Exception)
@@ -194,8 +216,8 @@ def notify_startup():
             f"[{ts}] Мост Джонни (Watchdog + Ollama Auto-Heal + Vision Inbox) активен.",
             attach_screenshot=False
         )
-    except Exception:
-        pass
+    except Exception as e:
+        _log("notify_startup: подавлена ошибка", repr(e))
 
 
 try:
@@ -204,8 +226,8 @@ try:
     load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
     import dpapi_vault as _dpapi_vault
     _dpapi_vault.load_dpapi_into_environ()  # setdefault: сейф заполняет только пропущенное
-except Exception:
-    pass
+except Exception as e:
+    _log("notify_startup: подавлена ошибка", repr(e))
 
 
 def _ota_bin_sha256(bin_dir):
@@ -264,8 +286,8 @@ def start_background_ota_server():
             try:
                 with open(ota_log, "a", encoding="utf-8") as lf:
                     lf.write(f"[{ts}] {self.client_address[0]} - {fmt % args}\n")
-            except Exception:
-                pass
+            except Exception as e:
+                _log("log_message: подавлена ошибка", repr(e))
 
     class ReusableServer(socketserver.ThreadingTCPServer):
         allow_reuse_address = True
@@ -278,16 +300,14 @@ def start_background_ota_server():
             try:
                 with open(ota_log, "a", encoding="utf-8") as lf:
                     lf.write(f"[ERR] OTA server bind failed: {e}\n")
-            except Exception:
-                pass
+            except Exception as e:
+                _log("_run: подавлена ошибка", repr(e))
 
     t = threading.Thread(target=_run, daemon=True)
     t.start()
 
 
 # ===================== v2 (2026-12-03): наблюдаемость и автоподнятие =====================
-import logging
-import logging.handlers
 
 WD_LOG = os.path.join(BASE_DIR, "logs", "bridge_watchdog.log")
 HEARTBEAT_PATH = os.path.join(BASE_DIR, "logs", "mcp_pipe.heartbeat")
@@ -296,24 +316,7 @@ HEARTBEAT_STALE = 180
 HEARTBEAT_GRACE = 300
 DOCKER_CHECK_EVERY = 20
 
-_wd_logger = logging.getLogger("bridge_watchdog")
-_wd_logger.setLevel(logging.INFO)
-try:
-    os.makedirs(os.path.join(BASE_DIR, "logs"), exist_ok=True)
-    _wd_handler = logging.handlers.RotatingFileHandler(
-        WD_LOG, maxBytes=1000000, backupCount=3, encoding="utf-8")
-    _wd_handler.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(message)s"))
-    _wd_logger.addHandler(_wd_handler)
-except Exception:
-    pass
-
-
-def _log(*parts):
-    """Единственный канал вывода сторожа: logs/bridge_watchdog.log."""
-    try:
-        _wd_logger.info(" ".join(str(p) for p in parts))
-    except Exception:
-        pass
+# _wd_logger и _log определены в начале файла (P2.16) — их вызывают уже в блоке pythonw-редиректа.
 
 
 def heartbeat_is_stale(pipe_proc, pipe_started_at):
@@ -346,12 +349,12 @@ def _find_docker_desktop():
             candidates.append(value[1:value.find('"', 1)])
         elif value:
             candidates.append(value.split(" --")[0].strip())
-    except Exception:
-        pass
+    except Exception as e:
+        _log("_find_docker_desktop: подавлена ошибка", repr(e))
     local = os.getenv("LOCALAPPDATA", "")
     if local:
         candidates.append(os.path.join(local, "Programs", "DockerDesktop", "Docker Desktop.exe"))
-    candidates.append(os.path.join(os.getenv("ProgramFiles", r"C:\Program Files"),
+    candidates.append(os.path.join(os.getenv("PROGRAMFILES", r"C:\Program Files"),
                                    "Docker", "Docker", "Docker Desktop.exe"))
     for path in candidates:
         if path and os.path.exists(path):
@@ -371,7 +374,8 @@ def _docker_desktop_running():
                                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15, check=False)
             if image.lower() in (r.stdout or "").lower():
                 return True
-        except Exception:
+        except Exception as e:
+            _log("_docker_desktop_running: подавлена ошибка", repr(e))
             continue
     return False
 
@@ -383,8 +387,8 @@ def _docker_launch_allowed():
             last = float(open(DOCKER_LAUNCH_TS, encoding="utf-8").read().strip() or 0)
             if time.time() - last < DOCKER_LAUNCH_COOLDOWN:
                 return False
-    except Exception:
-        pass
+    except Exception as e:
+        _log("_docker_launch_allowed: подавлена ошибка", repr(e))
     return True
 
 
@@ -392,8 +396,8 @@ def _mark_docker_launch():
     try:
         with open(DOCKER_LAUNCH_TS, "w", encoding="utf-8") as f:
             f.write(str(time.time()))
-    except Exception:
-        pass
+    except Exception as e:
+        _log("_mark_docker_launch: подавлена ошибка", repr(e))
 
 
 def ensure_docker_containers():
@@ -425,7 +429,8 @@ def ensure_docker_containers():
             time.sleep(5)
             try:
                 probe = subprocess.run(["docker", "info"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45, check=False)
-            except Exception:
+            except Exception as e:
+                _log("ensure_docker_containers: подавлена ошибка", repr(e))
                 continue
             if probe.returncode == 0:
                 break
@@ -452,8 +457,8 @@ def ensure_local_voice_server():
         with urllib.request.urlopen("http://localhost:8091/status", timeout=2) as resp:
             if resp.status == 200:
                 return
-    except Exception:
-        pass
+    except Exception as e:
+        _log("ensure_local_voice_server: подавлена ошибка", repr(e))
     
     if os.path.exists(LOCAL_VOICE_SCRIPT):
         try:
@@ -494,8 +499,8 @@ def main():
             except Exception:
                 try:
                     proc_pipe.kill()
-                except Exception:
-                    pass
+                except Exception as e:
+                    _log("main: подавлена ошибка", repr(e))
             proc_pipe = None
             pipe_started_at = None
         if proc_pipe is None or proc_pipe.poll() is not None:

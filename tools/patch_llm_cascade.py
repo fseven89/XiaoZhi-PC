@@ -24,7 +24,7 @@ shutil.copy2(AGENT, os.path.join(BACKUPS, f"pc_agent.py.{ts}.bak"))
 print(f"[OK] Бэкапы: .env.{ts}.bak, pc_agent.py.{ts}.bak")
 
 # --- 2. .env: основной слот -> Cloudflare ---
-with open(ENV, "r", encoding="utf-8") as f:
+with open(ENV, encoding="utf-8") as f:
     env = f.read()
 
 def set_kv(text, key, value):
@@ -42,7 +42,7 @@ print("[OK] .env: LLM_BASE_URL -> Cloudflare, LLM_MODEL -> @cf/meta/llama-3.1-8b
 print("[!] LLM_API_KEY НЕ тронут — впиши свой Cloudflare API-токен в .env вручную.")
 
 # --- 3. pc_agent.py: каскад Cloudflare -> ProxyAPI ---
-with open(AGENT, "r", encoding="utf-8") as f:
+with open(AGENT, encoding="utf-8") as f:
     code = f.read()
 
 old_block = '''    api_key = os.getenv("LLM_API_KEY", "").strip()
@@ -121,11 +121,11 @@ with open(AGENT, "w", encoding="utf-8") as f:
 print("[OK] pc_agent.py: _call_gemini_proxy -> каскад Cloudflare -> ProxyAPI")
 
 # --- 4. Верификация ---
-with open(AGENT, "r", encoding="utf-8") as f:
+with open(AGENT, encoding="utf-8") as f:
     check = f.read()
 assert "Каскад ИТ-СБГЭ" in check, "Каскад не применился!"
 assert "cloudflare" in check and "proxyapi" in check
-with open(ENV, "r", encoding="utf-8") as f:
+with open(ENV, encoding="utf-8") as f:
     env_check = f.read()
 assert CF_URL in env_check and CF_MODEL in env_check
 print("[OK] Верификация: каскад в коде, Cloudflare в .env — подтверждено.")

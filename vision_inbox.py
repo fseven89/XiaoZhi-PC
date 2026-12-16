@@ -30,13 +30,13 @@ def analyze_latest(question: str = "Сделай подробный технич
     ext = ext_raw.lower()
 
     extra_note = ""
-    if img_files and txt_files:
-        # Если текстовая заметка пришла в пределах 15 минут от фото — добавляем её к вопросу
-        if abs(os.path.getmtime(txt_files[0]) - os.path.getmtime(target)) < 900:
-            try:
-                extra_note = open(txt_files[0], "r", encoding="utf-8", errors="replace").read().strip()
-            except Exception:
-                pass
+    # Текстовая заметка в пределах 15 минут от фото — добавляем её к вопросу
+    if img_files and txt_files and abs(os.path.getmtime(txt_files[0]) - os.path.getmtime(target)) < 900:
+        try:
+            with open(txt_files[0], encoding="utf-8", errors="replace") as f:
+                extra_note = f.read().strip()
+        except OSError:
+            extra_note = ""
 
     full_q = f"{question} (Комментарий владельца: {extra_note})" if extra_note else question
 
@@ -72,7 +72,7 @@ def analyze_latest(question: str = "Сделай подробный технич
             wf.write(f"# Анализ фото {fname}\n\n{ans}")
         return f"[Анализ фото: {fname}]\n{ans}"
 
-    with open(target, "r", encoding="utf-8", errors="replace") as tf:
+    with open(target, encoding="utf-8", errors="replace") as tf:
         content = tf.read()[:12000]
     res = sbge.execute_with_avr(f"Файл: {fname}\nЗадача: {full_q}\n\nСодержимое:\n{content}")
     with open(os.path.join(WORKSPACE_DIR, "last_file_analysis.md"), "w", encoding="utf-8") as wf:

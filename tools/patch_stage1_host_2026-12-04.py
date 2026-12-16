@@ -19,7 +19,7 @@ CHANGED = []
 
 
 def read(p):
-    with open(p, "r", encoding="utf-8", newline="") as f:
+    with open(p, encoding="utf-8", newline="") as f:
         return f.read()
 
 

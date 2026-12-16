@@ -66,7 +66,7 @@ def dump(rel, head=None, tail=None):
     if not os.path.exists(full):
         return "[нет файла: %s]" % rel
     try:
-        with open(full, "r", encoding="utf-8", errors="replace") as f:
+        with open(full, encoding="utf-8", errors="replace") as f:
             lines = f.read().splitlines()
     except OSError as e:
         return "[ошибка чтения: %r]" % e
@@ -101,7 +101,7 @@ def main():
         if not os.path.exists(full):
             continue
         keep = []
-        with open(full, "r", encoding="utf-8", errors="replace") as f:
+        with open(full, encoding="utf-8", errors="replace") as f:
             for line in f:
                 s = line.strip()
                 if s.startswith(SDK_KEYS) or re.match(r"^# CONFIG_(USE_CUSTOM_WAKE_WORD|USE_AFE_WAKE_WORD|SPIRAM|ESP32S3_SPIRAM)", s):

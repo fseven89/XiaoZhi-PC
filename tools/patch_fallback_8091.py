@@ -71,9 +71,9 @@ def check_anchor(content, anchor, name):
     return True
 
 # ---------- Чтение файлов ----------
-with open(APP, "r", encoding="utf-8") as f:
+with open(APP, encoding="utf-8") as f:
     app_content = f.read()
-with open(APP_H, "r", encoding="utf-8") as f:
+with open(APP_H, encoding="utf-8") as f:
     app_h_content = f.read()
 
 # ---------- Сухой прогон ----------

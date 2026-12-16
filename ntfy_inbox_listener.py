@@ -35,8 +35,8 @@ def _log_inbox(msg: str):
         with open(os.path.join(BASE_DIR, "logs", "inbox_listener.log"), "a", encoding="utf-8") as f:
             ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             f.write(f"[{ts}] {msg}\n")
-    except Exception:
-        pass
+    except Exception as e:
+        _log_inbox(f"_log_inbox: подавлено: {e!r}")
 
 
 def _inbox_token_ok(path: str, headers) -> bool:
@@ -119,19 +119,19 @@ def get_allowed_user_id() -> int:
         return int(env_id)
     if os.path.exists(OWNER_FILE):
         try:
-            val = open(OWNER_FILE, "r", encoding="utf-8").read().strip()
+            val = open(OWNER_FILE, encoding="utf-8").read().strip()
             if val.isdigit():
                 return int(val)
-        except Exception:
-            pass
+        except Exception as e:
+            _log_inbox(f"get_allowed_user_id: подавлено: {e!r}")
     return 0
 
 def save_owner_id(uid: int):
     try:
         with open(OWNER_FILE, "w", encoding="utf-8") as f:
             f.write(str(uid))
-    except Exception:
-        pass
+    except Exception as e:
+        _log_inbox(f"save_owner_id: подавлено: {e!r}")
 
 def tg_reply(chat_id: int, text: str):
     if not TG_TOKEN:
@@ -249,8 +249,8 @@ def _ntfy_set_since(value: str):
     try:
         with open(NTFY_SINCE_FILE, "w", encoding="utf-8") as f:
             f.write(str(value))
-    except Exception:
-        pass
+    except Exception as e:
+        _log_inbox(f"_ntfy_set_since: подавлено: {e!r}")
 
 def ntfy_loop():
     if not NTFY_TOPIC:

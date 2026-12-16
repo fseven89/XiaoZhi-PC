@@ -10,16 +10,16 @@
 | `pc_agent.py` | Ядро ПК-агента: 45 MCP-тулов, redline, бэкапы, Telegram/ntfy | вручную | логика агента, тулы, безопасность |
 | `bridge_watchdog.py` | Сторож: супервизор, OTA :8090, Docker, Ollama, пульс в облако | вручную | логика мониторинга, автозапуск детей |
 | `mcp_pipe.py` | Труба MCP: WSS ↔ stdio, health-пинг, реконнект | вручную | протокол обмена, труба |
-| `local_voice_server.py` | Голосовой сервер :8091 (FastAPI): STT + СБГЭ + TTS | вручную | API /voice, /voice-audio, /status |
-| `failover_power_grid.py` | Каскад СБГЭ: Ollama → DeepSeek → GPT-4o-mini → Ollama | вручную | логика переключения |
-| `esp32_serial_logger.py` | Логгер COM6 → logs/esp32_live.log (ротация 5 МБ, 3 архива) | вручную | формат лога, ротация |
+| `core/local_voice_server.py` | Голосовой сервер :8091 (FastAPI): STT + СБГЭ + TTS | вручную | API /voice, /voice-audio, /status |
+| `core/failover_power_grid.py` | Каскад СБГЭ: Ollama → DeepSeek → GPT-4o-mini → Ollama | вручную | логика переключения |
+| `core/esp32_serial_logger.py` | Логгер COM6 → logs/esp32_live.log (ротация 5 МБ, 3 архива) | вручную | формат лога, ротация |
 | `ntfy_inbox_listener.py` | Инбокс :8787: Telegram long-poll, ntfy-стрим, HTTP | вручную | формат уведомлений |
-| `dpapi_vault.py` | Сейф DPAPI: чтение/запись секретов | вручную | схема хранения секретов |
-| `redline_guard.py` | Защита красных линий: 12 путей, 7 шаблонов, DLP | вручную | новые опасные операции |
-| `self_learning_engine.py` | Самообучение: анализ логов → lessons_learned.json | вручную | уроки, правила |
-| `system_analytics.py` | Сводный дашборд по журналам | вручную | отчёты |
-| `vision_inbox.py` | Мультимодальный разбор фото (gpt-4o-mini) | вручную | анализ изображений |
-| `cloud_sentinel.py` | Локальный аналог Worker на :8765 (не развёрнут) | вручную | заготовка для VPS |
+| `core/dpapi_vault.py` | Сейф DPAPI: чтение/запись секретов | вручную | схема хранения секретов |
+| `core/redline_guard.py` | Защита красных линий: 12 путей, 7 шаблонов, DLP | вручную | новые опасные операции |
+| `core/self_learning_engine.py` | Самообучение: анализ логов → lessons_learned.json | вручную | уроки, правила |
+| `core/system_analytics.py` | Сводный дашборд по журналам | вручную | отчёты |
+| `core/vision_inbox.py` | Мультимодальный разбор фото (gpt-4o-mini) | вручную | анализ изображений |
+| `core/cloud_sentinel.py` | Локальный аналог Worker на :8765 (не развёрнут) | вручную | заготовка для VPS |
 
 ## 2. Скрипты (.ps1)
 
@@ -112,8 +112,8 @@
 | Файл | Назначение | Кто пишет | Когда трогать |
 |---|---|---|---|
 | `state.json` | Состояние системы (режим, счётчики) | `pc_agent.py` | при изменении состояния |
-| `workspace/lessons_learned.json` | Уроки самообучения (правила) | `self_learning_engine.py` | при изменении уроков |
-| `workspace/ups_task_buffer.json` | Буфер задач ИБП (СБГЭ) | `failover_power_grid.py` | при изменении СБГЭ |
+| `workspace/lessons_learned.json` | Уроки самообучения (правила) | `core/self_learning_engine.py` | при изменении уроков |
+| `workspace/ups_task_buffer.json` | Буфер задач ИБП (СБГЭ) | `core/failover_power_grid.py` | при изменении СБГЭ |
 | `workspace/llm_cache.json` | Кэш LLM (TTL 24ч) | `_call_gemini_proxy` | при изменении кэша |
 | `ha-config/.storage/*.json` | Состояние Home Assistant | HA | **не трогать** (секреты) |
 
@@ -132,13 +132,13 @@
 | Файл | Размер | Кто пишет | Ротация |
 |---|---|---|---|
 | `logs/bridge_watchdog.log` | 359 КБ | `bridge_watchdog.py` | 1 МБ × 3 |
-| `logs/esp32_live.log` | 3.7 МБ | `esp32_serial_logger.py` | trim 5 МБ |
-| `logs/esp32_serial_logger.log` | 124 Б | `esp32_serial_logger.py` | 5 МБ × 3 (правило 18) |
+| `logs/esp32_live.log` | 3.7 МБ | `core/esp32_serial_logger.py` | trim 5 МБ |
+| `logs/esp32_serial_logger.log` | 124 Б | `core/esp32_serial_logger.py` | 5 МБ × 3 (правило 18) |
 | `logs/mcp_pipe.log` | 95 КБ | `mcp_pipe.py` | 1 МБ × 3 |
 | `logs/pc_agent.err.log` | 110 КБ | `pc_agent.py` | 5 МБ × 3 |
 | `logs/johnny_audit.jsonl` | 796 КБ | `pc_agent.py` | 5 МБ × 3 |
 | `logs/ai_decisions_audit.jsonl` | 344 КБ | `pc_agent.py` | 5 МБ × 3 |
-| `logs/sbge_failover_audit.jsonl` | 10 КБ | `failover_power_grid.py` | ручная |
+| `logs/sbge_failover_audit.jsonl` | 10 КБ | `core/failover_power_grid.py` | ручная |
 | `logs/pythonw_diag.log` | 1.5 МБ | сторож | 2 МБ × 3 |
 | `logs/watchdog_guard.log` | 13 КБ | сторож | ручная |
 | `logs/ota_server.log` | 7.5 КБ | OTA-сервер | ручная |
@@ -170,3 +170,20 @@
 | `.gitignore` | Игнор (временные файлы) |
 | `.github/workflows/ci.yml` | CI (Docs-as-Code + ruff + pytest), windows-latest |
 | `.gitattributes` | `* text=auto eol=lf` |
+## Структура (пересмотр 16.12.2026)
+
+- **Корень — только точки входа:** `pc_agent.py`, `mcp_pipe.py`, `bridge_watchdog.py`, `ntfy_inbox_listener.py`.
+- **`core/` — библиотечные модули (9):** `redline_guard.py`, `self_learning_engine.py`, `system_analytics.py`, `failover_power_grid.py`, `cloud_sentinel.py`, `vision_inbox.py`, `dpapi_vault.py`, `esp32_serial_logger.py`, `local_voice_server.py`. Импорт: `from core import <модуль>`.
+- **`tools/archive/` — одноразовые патч-скрипты (14):** `patch_*_<дата>.py`, `patch_stage*.py`. Не удалять, не запускать без нужды.
+- **Карта и гейт:** `tools/gen_project_map.ps1` → `docs/PROJECT_MAP.md` (генерируется, руками не править) + `-Check` для pre-commit/CI.
+
+| Новый файл | Назначение |
+|---|---|
+| `tools/gen_project_map.ps1` | Карта проекта + гейт структуры (`-Check`: сироты, мусор, недокументированные) |
+| `tools/move_to_core.py` | Разовый перенос модулей в `core/` с правкой импортов (16.12) |
+| `tools/tidy_env.ps1` | Порядок в `.env`: разделы, отчёт о дублях и сиротах (значения не печатает) |
+| `tools/rotate_ha_token.ps1` | Ротация долгоживущего токена Home Assistant |
+| `tools/netlify_set_env.ps1` | Заливка переменных на релей из `.env` (значения маскируются) |
+| `tools/scan_secrets_in_logs.py` | Поиск секретов открытым текстом в логах/бэкапах (находка 06.12) |
+| `tools/patch_ruff_plw1510.py`, `tools/patch_s110_logging.py` | Патчеры линта (см. `AI_NOTES.md`, 16.12) |
+| `tests/test_inbox_auth.py` | Тесты авторизации инбокса :8787 |

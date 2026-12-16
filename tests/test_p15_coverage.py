@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import pc_agent
-from redline_guard import RedLineGuard
+from core.redline_guard import RedLineGuard
 
 
 # --- 1. Бэкап: создание + ротация (хранится не более 5) ---

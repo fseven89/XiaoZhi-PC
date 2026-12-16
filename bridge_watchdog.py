@@ -224,7 +224,7 @@ try:
     from dotenv import load_dotenv
     sys.path.insert(0, BASE_DIR)
     load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
-    import dpapi_vault as _dpapi_vault
+    from core import dpapi_vault as _dpapi_vault
     _dpapi_vault.load_dpapi_into_environ()  # setdefault: сейф заполняет только пропущенное
 except Exception as e:
     _log("notify_startup: подавлена ошибка", repr(e))

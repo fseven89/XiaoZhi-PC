@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer
 
 load_dotenv(r"C:\XiaoZhi-PC\.env", override=True)
-import dpapi_vault as _dpapi_vault
+from core import dpapi_vault as _dpapi_vault
 
 _dpapi_vault.load_dpapi_into_environ()  # setdefault: сейф заполняет только пропущенное
 
@@ -32,7 +32,7 @@ AUDIT_FILE = os.path.join(LOGS_DIR, "johnny_audit.jsonl")
 for d in (WORKSPACE_DIR, LOGS_DIR, BACKUPS_DIR):
     os.makedirs(d, exist_ok=True)
 
-from redline_guard import RedLineGuard
+from core.redline_guard import RedLineGuard
 
 _REDLINE = RedLineGuard(ttl_seconds=90)
 
@@ -1088,7 +1088,7 @@ def read_esp32_live_logs(lines: int = 40) -> str:
 
 
 # === КОНТУР ГАРАНТИРОВАННОГО ПИТАНИЯ ЗАДАЧ (ИТ-СБГЭ: АВР + ИБП + ДГУ) ===
-import failover_power_grid as _sbge
+from core import failover_power_grid as _sbge
 
 
 @mcp.tool()
@@ -1103,7 +1103,7 @@ def ask_johnny_resilient(task_prompt: str) -> str:
     return f"[{res['line']} | {res['ms']} мс]" + chr(10) + res['answer']
 
 # === МОДУЛЬ СВОДНОЙ АНАЛИТИКИ И МОНИТОРИНГА ===
-import system_analytics as _sys_analytics
+from core import system_analytics as _sys_analytics
 
 
 @mcp.tool()
@@ -1116,7 +1116,7 @@ def get_full_analytics_dashboard(send_to_phone: bool = False) -> str:
 
 
 # === МУЛЬТИМОДАЛЬНЫЙ АНАЛИЗ ФОТО И ФАЙЛОВ С ТЕЛЕФОНА ===
-import vision_inbox as _vision_inbox
+from core import vision_inbox as _vision_inbox
 
 
 @mcp.tool()
@@ -1196,7 +1196,7 @@ Write-Output "OK:{lvl}"
 
 
 # === МОДУЛЬ САМООБУЧЕНИЯ И КОНТРОЛЯ ЭНЕРГОЭФФЕКТИВНОСТИ (V4.0) ===
-import self_learning_engine as _sle
+from core import self_learning_engine as _sle
 
 
 @mcp.tool()
@@ -1300,7 +1300,7 @@ def sbge_query(prompt: str, prefer_local: bool = True) -> str:
     """Запускает каскад ИТ-СБГЭ: локальный генератор Ollama -> Ввод1 DeepSeek -> АВР -> Ввод2 GPT-4o-mini -> ДГУ Ollama.
     prefer_local=True (по умолчанию) — сначала локальная Ollama (экономия токенов)."""
     try:
-        import failover_power_grid as fg
+        from core import failover_power_grid as fg
         result = fg.execute_with_avr(prompt, prefer_local=prefer_local)
         res = f"[{result['line']}] ({result['ms']} мс): {result['answer'][:500]}"
         _log_event("sbge_query", {"prefer_local": prefer_local, "line": result['line']}, res)
@@ -1314,7 +1314,7 @@ def sbge_query(prompt: str, prefer_local: bool = True) -> str:
 def sbge_telemetry() -> str:
     """Возвращает статус всех вводов СБГЭ: Ввод1/Ввод2 (ProxyAPI), ИБП (буфер задач), ДГУ (Ollama johnny-tuned)."""
     try:
-        import failover_power_grid as fg
+        from core import failover_power_grid as fg
         status = fg.get_sbge_telemetry()
         _log_event("sbge_telemetry", {}, status[:200])
         return status

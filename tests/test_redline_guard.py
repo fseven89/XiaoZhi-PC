@@ -1,4 +1,4 @@
-from redline_guard import RedLineGuard
+from core.redline_guard import RedLineGuard
 
 
 def test_safe_command_allowed():

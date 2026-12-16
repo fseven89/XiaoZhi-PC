@@ -32,6 +32,11 @@ jobs:
           python -m pip install --upgrade pip ruff
           ruff check . --exclude xiaozhi-esp32,venv,backups,archive
 
+      - name: "Структура (карта + гейт: сироты/мусор/недокументированные)"
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File tools/gen_project_map.ps1 -Check
+
       - name: Install deps
         shell: pwsh
         run: |

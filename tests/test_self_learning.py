@@ -1,6 +1,6 @@
 import json
 
-import self_learning_engine as sle
+from core import self_learning_engine as sle
 
 
 def test_self_learning_extracts_lessons(tmp_path, monkeypatch):

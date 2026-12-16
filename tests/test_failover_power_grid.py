@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-import failover_power_grid as fg
+from core import failover_power_grid as fg
 
 
 class FakeResp:
@@ -110,7 +110,7 @@ def test_ups_buffer_capped_at_30():
 # --- 5. Аудит-лог пишется и не роняет вызов ---
 def test_audit_log_written(tmp_path):
     monkey_local = _local_ok
-    import failover_power_grid as m
+    from core import failover_power_grid as m
     m.requests.post = monkey_local
     try:
         m.execute_with_avr("тест")

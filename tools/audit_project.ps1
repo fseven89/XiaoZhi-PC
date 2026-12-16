@@ -68,7 +68,7 @@ $sec.listen_local = @($net | ForEach-Object { $_.Line } | ForEach-Object { ($_ -
 Log ("  наружу (0.0.0.0/::): " + ($sec.listen_any -join ', ') + " | локально: " + ($sec.listen_local -join ', '))
 
 # redline_guard
-$rg = Join-Path $ROOT 'redline_guard.py'
+$rg = Join-Path $ROOT 'core\redline_guard.py'
 if (Test-Path $rg) {
     $t = Get-Content $rg -Raw
     $sec.redline_paths = ([regex]::Matches($t, '"[A-Za-z]:\\\\[^"]+"')).Count

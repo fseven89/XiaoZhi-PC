@@ -7,7 +7,7 @@ import os
 
 import requests
 
-import failover_power_grid as sbge
+from core import failover_power_grid as sbge
 
 WORKSPACE_DIR = r"C:\XiaoZhi-PC\workspace"
 INBOX_DIR = os.path.join(WORKSPACE_DIR, "inbox")

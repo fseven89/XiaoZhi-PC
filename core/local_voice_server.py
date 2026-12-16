@@ -17,7 +17,7 @@ from dotenv import load_dotenv
 
 load_dotenv(r"C:\XiaoZhi-PC\.env", override=True)
 
-import failover_power_grid as fg
+from core import failover_power_grid as fg
 
 app = FastAPI(title="Johnny Local Voice Server", version="1.1")
 

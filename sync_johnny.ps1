@@ -21,7 +21,7 @@ Write-Host "  ЕДИНАЯ СИНХРОНИЗАЦИЯ ПРОЕКТА XIAOZHI-PC 
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 Write-Host "`n[1/5] Проверка синтаксиса и прогон pytest..." -ForegroundColor Yellow
-& $py -m py_compile "$root\pc_agent.py" "$root\bridge_watchdog.py" "$root\ntfy_inbox_listener.py" "$root\dpapi_vault.py" "$root\redline_guard.py"
+& $py -m py_compile "$root\pc_agent.py" "$root\bridge_watchdog.py" "$root\ntfy_inbox_listener.py" "$root\mcp_pipe.py" (Get-ChildItem "$root\core" -Recurse -Filter '*.py' | ForEach-Object { $_.FullName })  # core = библиотечные модули (P2.17)
 # basetemp — уникальный на запуск (иначе занятая/битая папка ломает старт); старые — подчищаем
 Get-ChildItem $env:TEMP -Filter 'pytest-xz-*' -Directory -EA SilentlyContinue | Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-1) } | Remove-Item -Recurse -Force -EA SilentlyContinue
 & $pytest -q "$root\tests" --basetemp="$env:TEMP\pytest-xz-$PID"

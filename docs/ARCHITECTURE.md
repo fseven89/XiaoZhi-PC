@@ -171,3 +171,18 @@
 6. **Отчёты ИИ — гипотеза, не доказательство.** Причина: галлюцинации с числами (МБ↔ГБ). Источник фактов — только прямые замеры.
 7. **Бэкапы вне репозитория** (`%TEMP%` или `backups\` с ротацией). Причина: `git add -A` втягивал `*.bak` в коммит (6342 мусорные строки).
 
+
+## Раскладка репозитория (пересмотр 16.12.2026)
+
+| Слой | Где | Что там | Чем проверяется |
+|---|---|---|---|
+| Точки входа | корень | `pc_agent.py` (MCP-тулы), `mcp_pipe.py` (труба к облаку), `bridge_watchdog.py` (сторож), `ntfy_inbox_listener.py` (инбокс) | `tools/preflight_johnny.ps1` (синглтоны) |
+| Библиотека | `core/` | 9 модулей: `redline_guard`, `self_learning_engine`, `system_analytics`, `failover_power_grid`, `cloud_sentinel`, `vision_inbox`, `dpapi_vault`, `esp32_serial_logger`, `local_voice_server` | ruff + pytest |
+| Инструменты | `tools/` | постоянные: аудит, доки, патчеры, ротации | `tools/gen_project_map.ps1 -Check` |
+| Одноразовое | `tools/archive/` | 14 патч-скриптов 04–06.12 (история git сохранена) | — |
+| Документы | корень + `docs/` | канон (README, DEV_RULES, ARCHITECTURE, HARDWARE_PASSPORT, ROADMAP, CHANGELOG); `docs/PROJECT_MAP.md` — генерируется | `tools/docs_check.ps1` |
+| Данные | `logs/`, `backups/`, `workspace/` | журналы, бэкапы (330 файлов, 70 МБ — нужна политика), артефакты | — |
+
+**Правило импорта:** из корня, тестов и внутри `core/` — `from core import <модуль>` (абсолютный путь работает и при запуске скриптом, и при импорте).
+
+**Гейт структуры:** `tools/gen_project_map.ps1 -Check` (в CI) валит сборку, если появился сирота, мусор вне `backups/`, дубликат по хэшу или `.py` без упоминания в документации.

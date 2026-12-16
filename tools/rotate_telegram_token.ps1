@@ -72,6 +72,8 @@ Write-Host ("      TELEGRAM_NOTIFY_URL -> " + $api + "/bot<новый>/sendMessa
 Write-Host "[4/4] Готово. Дальше (от администратора):"
 if (-not $SkipRestart) {
     Write-Host "      .\sync_johnny.ps1                      # контур подхватит новый токен"
+    Write-Host "      .\tools\netlify_set_env.ps1            # ВАЖНО: релей держит СВОЮ копию токена (иначе тревоги упадут в 401)"
+    Write-Host "      cd netlify; netlify deploy --prod       # передеплой после заливки переменных"
 }
 Write-Host "      docker compose up -d --force-recreate homeassistant   # HA подхватит TELEGRAM_NOTIFY_URL"
 Write-Host ""

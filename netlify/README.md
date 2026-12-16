@@ -7,7 +7,7 @@
 значит бесплатный Netlify Function возвращает Telegram Bot API в работу.
 
 **Что делает** `functions/tg.mjs`: прозрачный прокси на `https://api.telegram.org` только для
-путей `/bot<token>/<method>` (не открытый прокси).
+путей `/bot<token>/<method>` и `/file/bot<token>/<path>` (скачивание присланных файлов/фото) — не открытый прокси.
 
 ## Деплой (5 минут, аккаунт Netlify — бесплатный)
 
@@ -48,8 +48,10 @@ netlify deploy --prod --dir . # создаст сайт, вернёт URL вид
 
 | Кусок | Что делает |
 |---|---|
-| `functions/tg.mjs` → `/beat` | принимает `POST/GET /beat?k=<HEARTBEAT_TOKEN>` (или заголовок `X-Heartbeat-Token`), пишет пульс в Netlify Blobs (`last_beat`) |
-| `functions/check.mjs` | по расписанию `@every 5m` читает пульс: молчание > `STALE_MIN` (15 мин) → тревога в Telegram (не чаще `ALERT_EVERY_MIN` = 60 мин); пульс вернулся → «🟢 снова на связи» |
+| `functions/tg.mjs` → `/bot…` | прокси в Bot API (`getMe`, `sendMessage`, `getUpdates`, …) |
+| `functions/tg.mjs` → `/file/bot…` | скачивание входящих файлов (фото/документы). **16.12: путь не был пропущен → 404 при приёме фото** |
+| `functions/tg.mjs` → `/beat` | принимает `POST/GET /beat?k=<HEARTBEAT_TOKEN>` (или заголовок `X-Heartbeat-Token`), пишет пульс в Netlify Blobs (`last_beat`); `?show=1` — чтение состояния, `?check=1[&alarm=1]` — ручной прогон сторожа |
+| `functions/check.mjs` | по расписанию `*/5 * * * *` читает пульс: молчание > `STALE_MIN` (15 мин) → тревога в Telegram (не чаще `ALERT_EVERY_MIN` = 60 мин); пульс вернулся → «🟢 снова на связи» |
 
 Переменные сайта (задаются скриптом `tools\netlify_set_env.ps1` из `.env`):
 `HEARTBEAT_TOKEN`, `TG_BOT_TOKEN`, `TG_CHAT_ID`, `STALE_MIN`, `ALERT_EVERY_MIN`.

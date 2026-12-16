@@ -1,6 +1,6 @@
 // Netlify Function v2 — прозрачный прокси в Telegram Bot API.
 // Зачем: *.workers.dev блокируется по SNI в домашней сети, а *.netlify.app — нет.
-// Безопасность: пропускаются только пути /bot<token>/<method> (не открытый прокси).
+// Безопасность: пропускаются только пути /bot<token>/<method> и /file/bot<token>/<path> (не открытый прокси).
 import { getStore } from "@netlify/blobs";
 import { runCheck } from "./check.mjs";
 
@@ -48,8 +48,12 @@ export default async (req) => {
     return new Response("ok\n");
   }
 
-  if (!url.pathname.startsWith("/bot")) {
-    return new Response("Johnny TG relay: используйте /bot<token>/<method>\n", { status: 404 });
+  // Входящие файлы (фото/документы): api.telegram.org/file/bot<token>/<path>
+  const allowed = url.pathname.startsWith("/bot") || url.pathname.startsWith("/file/bot");
+  if (!allowed) {
+    return new Response("Johnny TG relay: используйте /bot<token>/<method> или /file/bot<token>/<path>\n", {
+      status: 404,
+    });
   }
 
   const target = new URL(url.pathname + url.search, TELEGRAM);

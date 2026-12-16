@@ -67,8 +67,16 @@ export default async (req) => {
     init.body = Buffer.from(await req.arrayBuffer());
   }
 
-  const r = await fetch(target, { ...init, signal: AbortSignal.timeout(25000) }).catch(
+  const r = await fetch(target, { ...init, signal: AbortSignal.timeout(30000) }).catch(
     (e) => new Response(`relay: upstream error: ${String(e)}\n`, { status: 504 })
   );
-  return new Response(r.body, { status: r.status, headers: r.headers });
+
+  // Тело буферизуем целиком: потоковая отдача файлов подвисала (фото ~130 КБ — клиент получал
+  // ReadTimeout с port=443). Лимит ответа функции ~6 МБ — для больших файлов нужен P3.29 (через Blobs).
+  const body = await r.arrayBuffer();
+  const outHeaders = new Headers(r.headers);
+  outHeaders.delete("content-encoding"); // тело уже распаковано fetch'ем
+  outHeaders.delete("content-length");   // длина пересчитается по буферу
+  outHeaders.delete("transfer-encoding");
+  return new Response(body, { status: r.status, headers: outHeaders });
 };

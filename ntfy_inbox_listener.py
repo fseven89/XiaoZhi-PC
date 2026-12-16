@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 BASE_DIR = r"C:\XiaoZhi-PC"
 INBOX_DIR = os.path.join(BASE_DIR, "workspace", "inbox")
 OWNER_FILE = os.path.join(BASE_DIR, "logs", "tg_owner_id.txt")
+NTFY_SINCE_FILE = os.path.join(BASE_DIR, "logs", "ntfy_since.txt")
 os.makedirs(INBOX_DIR, exist_ok=True)
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
@@ -176,7 +177,7 @@ def telegram_loop():
     offset = 0
     while True:
         try:
-            r = requests.get(f"{TG_API_BASE}/bot{TG_TOKEN}/getUpdates?timeout=40&offset={offset}", timeout=50)
+            r = requests.get(f"{TG_API_BASE}/bot{TG_TOKEN}/getUpdates?timeout=20&offset={offset}", timeout=(10, 45))
             if not r.ok:
                 _log_inbox(f"getUpdates HTTP {r.status_code}: {r.text[:120]}")
                 time.sleep(5)
@@ -236,18 +237,41 @@ def telegram_loop():
             _log_inbox(f"telegram_loop: {type(e).__name__}: {str(e)[:160]}")
             time.sleep(5)
 
+def _ntfy_since() -> str:
+    """Позиция в ленте ntfy (unix-время последнего сообщения) — чтобы подхватывать пропущенное."""
+    try:
+        with open(NTFY_SINCE_FILE, encoding="utf-8") as f:
+            return f.read().strip() or "all"
+    except Exception:
+        return "all"
+
+def _ntfy_set_since(value: str):
+    try:
+        with open(NTFY_SINCE_FILE, "w", encoding="utf-8") as f:
+            f.write(str(value))
+    except Exception:
+        pass
+
 def ntfy_loop():
     if not NTFY_TOPIC:
+        _log_inbox("ntfy: PHONE_NTFY_TOPIC не задан — канал выключен")
         return
     in_topic = f"{NTFY_TOPIC}_in"
     stream_url = "https://" + "ntfy.sh" + f"/{in_topic}/json"
     while True:
         try:
-            with requests.get(stream_url, stream=True, timeout=90) as resp:
+            # since=<последнее> — переподключение не теряет сообщения (раньше терялись)
+            with requests.get(stream_url, params={"since": _ntfy_since()}, stream=True, timeout=(10, 90)) as resp:
+                if not resp.ok:
+                    _log_inbox(f"ntfy HTTP {resp.status_code}: {resp.text[:120]}")
+                    time.sleep(5)
+                    continue
                 for line in resp.iter_lines():
                     if not line:
                         continue
                     data = json.loads(line.decode("utf-8", errors="replace"))
+                    if data.get("time"):
+                        _ntfy_set_since(str(data["time"]))
                     if data.get("event") != "message":
                         continue
                     ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -256,15 +280,21 @@ def ntfy_loop():
                     if att and att.get("url"):
                         orig_name = att.get("name", f"file_{ts}.bin")
                         save_path = os.path.join(INBOX_DIR, f"{ts}_{orig_name}")
-                        file_resp = requests.get(att["url"], timeout=30)
+                        _log_inbox(f"ntfy входящее: файл {orig_name} ({att.get('size', '?')} байт) — качаю")
+                        file_resp = requests.get(att["url"], timeout=(10, 90))
                         if file_resp.ok:
                             with open(save_path, "wb") as f:
                                 f.write(file_resp.content)
+                            _log_inbox(f"ntfy сохранён: {os.path.basename(save_path)} ({len(file_resp.content)} байт)")
+                        else:
+                            _log_inbox(f"ntfy: вложение HTTP {file_resp.status_code}")
                     elif msg_text:
                         save_path = os.path.join(INBOX_DIR, f"{ts}_note.txt")
                         with open(save_path, "w", encoding="utf-8") as f:
                             f.write(msg_text)
-        except Exception:
+                        _log_inbox(f"ntfy сохранена заметка ({len(msg_text)} симв.): {msg_text[:60]}")
+        except Exception as e:
+            _log_inbox(f"ntfy_loop: {type(e).__name__}: {str(e)[:160]}")
             time.sleep(5)
 
 if __name__ == "__main__":

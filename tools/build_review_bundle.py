@@ -116,7 +116,7 @@ def main():
     env = ["--- установленные пакеты (pip freeze) ---"]
     try:
         r = subprocess.run([os.path.join(BASE, "venv", "Scripts", "python.exe"), "-m", "pip", "freeze"],
-                           capture_output=True, text=True, timeout=180)
+                           capture_output=True, text=True, timeout=180, check=False)
         env.append(r.stdout.strip() or r.stderr.strip())
     except Exception as e:
         env.append("ошибка: %r" % e)
@@ -124,7 +124,7 @@ def main():
     env += ["", "--- docker ps -a ---"]
     try:
         r = subprocess.run(["docker", "ps", "-a", "--format", "{{.Names}}\t{{.Status}}\t{{.Image}}"],
-                           capture_output=True, text=True, timeout=90)
+                           capture_output=True, text=True, timeout=90, check=False)
         env.append((r.stdout or r.stderr).strip())
     except Exception as e:
         env.append("ошибка: %r" % e)
@@ -135,7 +135,7 @@ def main():
               "$t.Actions|Format-List Execute,Arguments,WorkingDirectory; "
               "$t.Principal|Format-List UserId,RunLevel,LogonType; 'State: '+$t.State")
         r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
-                           capture_output=True, text=True, timeout=120)
+                           capture_output=True, text=True, timeout=120, check=False)
         env.append((r.stdout or r.stderr).strip())
     except Exception as e:
         env.append("ошибка: %r" % e)

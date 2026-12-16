@@ -394,7 +394,7 @@ def run_safe_powershell(command: str) -> str:
     bkp_name = _create_auto_backup("pre_ps") if is_mutating else "skipped_readonly"
     try:
         utf8_cmd = "[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + command
-        result = subprocess.run(["powershell", "-NoProfile", "-Command", utf8_cmd], cwd=WORKSPACE_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+        result = subprocess.run(["powershell", "-NoProfile", "-Command", utf8_cmd], cwd=WORKSPACE_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20, check=False)
         out = result.stdout.strip() if result.returncode == 0 else result.stderr.strip()
         res = out if out else "Команда выполнена."
     except Exception as e:
@@ -453,7 +453,7 @@ def git_sync_project(commit_message: str = "Voice auto-sync via Johnny") -> str:
     try:
         def _git(*args):
             r = subprocess.run(["git", "-C", BASE_DIR, *args], capture_output=True, text=True,
-                               encoding="utf-8", errors="replace", timeout=90)
+                               encoding="utf-8", errors="replace", timeout=90, check=False)
             tail = ((r.stdout or "") + (r.stderr or "")).strip()
             out.append("$ git " + " ".join(args) + chr(10) + tail[-400:])
             return r.returncode
@@ -1133,7 +1133,7 @@ def confirm_redline_action(code: str) -> str:
         return "Неверный или просроченный код подтверждения точки невозврата."
     bkp_name = _create_auto_backup("redline_confirmed")
     try:
-        result = subprocess.run(["powershell", "-NoProfile", "-Command", cmd], cwd=WORKSPACE_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+        result = subprocess.run(["powershell", "-NoProfile", "-Command", cmd], cwd=WORKSPACE_DIR, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
         out = result.stdout.strip() if result.returncode == 0 else result.stderr.strip()
         res = out if out else "Команда точки невозврата выполнена."
     except Exception as e:
@@ -1186,7 +1186,7 @@ public class CoreAudioVol {{
 Write-Output "OK:{lvl}"
 """
     try:
-        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15, check=False)
         res = f"Громкость Windows установлена точно на {lvl}%." if r.returncode == 0 else f"Ошибка CoreAudio: {r.stderr.strip()}"
     except Exception as e:
         res = f"Сбой управления громкостью: {e!s}"
@@ -1291,7 +1291,7 @@ def speak_johnny_voice(text: str, speaker: str = "eugene") -> str:
 def _speak_offline_windows_sapi(text: str) -> str:
     clean_txt = text.replace('"', ' ').replace("'", " ").replace("`", " ").strip()
     ps_tts = f'Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate = 1; $s.Speak("{clean_txt}");'
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_tts], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_tts], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30, check=False)
     return "Озвучено локальным голосовым синтезатором ПК." if r.returncode == 0 else f"Ошибка SAPI: {r.stderr.strip()}"
 
 @mcp.tool()
@@ -1358,7 +1358,7 @@ def docker_container_stats() -> str:
             ["docker", "stats", "--no-stream", "--format",
              "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}\t{{.MemPerc}}"],
             capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15
-        )
+        , check=False)
         if result.returncode != 0:
             return f"Ошибка docker stats: {result.stderr.strip()[:200]}"
         out = result.stdout.strip()

@@ -156,7 +156,7 @@ def main():
 
     if path.lower().endswith(".py"):
         r = subprocess.run([sys.executable, "-m", "py_compile", path],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, check=False)
         if r.returncode != 0:
             shutil.copy2(backup, path)
             print("СИНТАКСИС СЛОМАН - файл восстановлен из бэкапа")

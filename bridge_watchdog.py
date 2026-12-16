@@ -368,7 +368,7 @@ def _docker_desktop_running():
     for image in ("Docker Desktop.exe", "com.docker.backend.exe"):
         try:
             r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq " + image, "/NH"],
-                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
+                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15, check=False)
             if image.lower() in (r.stdout or "").lower():
                 return True
         except Exception:
@@ -399,7 +399,7 @@ def _mark_docker_launch():
 def ensure_docker_containers():
     """Docker Desktop при необходимости + все контейнеры проекта."""
     try:
-        probe = subprocess.run(["docker", "info"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45)
+        probe = subprocess.run(["docker", "info"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45, check=False)
     except Exception as e:
         _log("Docker недоступен:", repr(e))
         return
@@ -424,7 +424,7 @@ def ensure_docker_containers():
         for _ in range(30):
             time.sleep(5)
             try:
-                probe = subprocess.run(["docker", "info"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45)
+                probe = subprocess.run(["docker", "info"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45, check=False)
             except Exception:
                 continue
             if probe.returncode == 0:
@@ -434,7 +434,7 @@ def ensure_docker_containers():
             return
     for name in DOCKER_CONTAINERS:
         try:
-            r = subprocess.run(["docker", "start", name], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90)
+            r = subprocess.run(["docker", "start", name], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=90, check=False)
         except Exception as e:
             _log("Контейнер", name, "- ошибка:", repr(e))
             continue

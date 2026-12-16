@@ -29,7 +29,7 @@ def seal_env_to_dpapi() -> str:
         "$enc = [System.Security.Cryptography.ProtectedData]::Protect($bytes, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser); "
         "[Convert]::ToBase64String($enc)"
     )
-    res = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
+    res = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15, check=False)
     if res.returncode != 0 or not res.stdout.strip():
         return f"Ошибка DPAPI Protect: {res.stderr.strip()}"
     VAULT_PATH.write_text(res.stdout.strip(), encoding="ascii")
@@ -48,7 +48,7 @@ def load_dpapi_into_environ() -> int:
         "$dec = [System.Security.Cryptography.ProtectedData]::Unprotect($enc, $null, [System.Security.Cryptography.DataProtectionScope]::CurrentUser); "
         "[Convert]::ToBase64String($dec)"
     )
-    res = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
+    res = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15, check=False)
     if res.returncode != 0 or not res.stdout.strip():
         return 0
     raw_json = base64.b64decode(res.stdout.strip()).decode("utf-8")

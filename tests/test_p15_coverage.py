@@ -116,7 +116,7 @@ def test_sync_johnny_syntax_and_steps():
     r = subprocess.run(
         ["powershell", "-NoProfile", "-Command",
          f"$null = [System.Management.Automation.Language.Parser]::ParseFile('{path}', [ref]$null, [ref]$null); 'OK'"],
-        capture_output=True, text=True, timeout=30)
+        capture_output=True, text=True, timeout=30, check=False)
     assert "OK" in r.stdout, f"синтаксис sync_johnny.ps1 сломан: {r.stderr}"
     src = open(path, encoding="utf-8-sig").read()
     # Все 5 шагов на месте
@@ -134,7 +134,7 @@ def test_preflight_syntax_and_sections():
     r = subprocess.run(
         ["powershell", "-NoProfile", "-Command",
          f"$null = [System.Management.Automation.Language.Parser]::ParseFile('{path}', [ref]$null, [ref]$null); 'OK'"],
-        capture_output=True, text=True, timeout=30)
+        capture_output=True, text=True, timeout=30, check=False)
     assert "OK" in r.stdout, f"синтаксис preflight сломан: {r.stderr}"
     src = open(path, encoding="utf-8-sig").read()
     # 9 разделов: контур, порты, мост, облако, docker, плата, питание, бэкапы, автозапуск

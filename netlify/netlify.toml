@@ -3,6 +3,7 @@
 
 [build]
   functions = "functions"
+  publish = "static"
 
 [functions]
   node_bundler = "esbuild"

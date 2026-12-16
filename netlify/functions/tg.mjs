@@ -2,6 +2,7 @@
 // Зачем: *.workers.dev блокируется по SNI в домашней сети, а *.netlify.app — нет.
 // Безопасность: пропускаются только пути /bot<token>/<method> (не открытый прокси).
 import { getStore } from "@netlify/blobs";
+import { runCheck } from "./check.mjs";
 
 export const config = { path: "/*" };
 
@@ -18,7 +19,27 @@ export default async (req) => {
     const expect = (process.env.HEARTBEAT_TOKEN || "").trim();
     if (!expect) return new Response("HEARTBEAT_TOKEN не задан на релее\n", { status: 503 });
     if (token !== expect) return new Response("токен не принят\n", { status: 403 });
-    await getStore(STORE).setJSON("last_beat", {
+    const store = getStore(STORE);
+
+    // ?check=1 — прогнать сторож вручную (для проверки), ?alarm=1 — отправить тревогу принудительно
+    if (url.searchParams.get("check") === "1") {
+      const res = await runCheck({ force: url.searchParams.get("alarm") === "1" });
+      return new Response(JSON.stringify(res, null, 2) + "\n",
+        { headers: { "content-type": "application/json; charset=utf-8" } });
+    }
+
+    // ?show=1 — чтение состояния (для проверки и будущей статус-страницы P3.28)
+    if (url.searchParams.get("show") === "1") {
+      const beat = await store.get("last_beat", { type: "json" });
+      const state = (await store.get("alert_state", { type: "json" })) || {};
+      const ageMin = beat && beat.ts ? Math.round((Date.now() - beat.ts) / 60000) : null;
+      return new Response(
+        JSON.stringify({ ok: true, age_min: ageMin, last_beat: beat, alert_state: state }, null, 2) + "\n",
+        { headers: { "content-type": "application/json; charset=utf-8" } }
+      );
+    }
+
+    await store.setJSON("last_beat", {
       ts: Date.now(),
       at: new Date().toISOString(),
       ip: req.headers.get("x-nf-client-connection-ip") || "",

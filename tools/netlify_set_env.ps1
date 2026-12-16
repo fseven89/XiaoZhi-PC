@@ -27,6 +27,7 @@ $pairs = [ordered]@{
     HEARTBEAT_TOKEN  = $envMap['CLOUD_HEARTBEAT_SECRET']
     TG_BOT_TOKEN     = $envMap['TELEGRAM_BOT_TOKEN']
     TG_CHAT_ID       = $envMap['TELEGRAM_ALLOWED_USER_ID']
+    NTFY_TOPIC       = $envMap['PHONE_NTFY_TOPIC']   # релей публикует сюда файлы, принятые из Telegram
     STALE_MIN        = '15'
     ALERT_EVERY_MIN  = '60'
 }

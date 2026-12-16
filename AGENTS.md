@@ -13,6 +13,7 @@
 6. **Контур и порты** (только своя сеть): 8090 OTA, 8091 voice, 8123 HA, 8787 инбокс — с токеном `INBOX_UPLOAD_TOKEN` (`?k=`). Брандмауэр: `tools/firewall_scope_ports.ps1` (Allow только Private-профиль).
 7. **Docker** — команды из Windows/PowerShell (в WSL только дистрибутив `docker-desktop`, bash нет). Пересоздание HA: `docker compose up -d --force-recreate homeassistant`.
 8. **Доки:** после правок — `tools/docs_check.ps1` (lint + факты), затем коммит. Дубли документов не создавать — в `docs/archive/` с записью в указателе.
+9. **Сеть (замер 16.12.2026):** `*.netlify.app` из дома **не пропускает потоки больше ~десятков КБ** (POST 32 КБ → нет ответа за 19 с; POST 200 КБ обрывается на 65 343 байт; GET фото 129 КБ виснет — в Python это ошибка с «port=443»), а `ntfy.sh` и `api.proxyapi.ru` по 200 КБ–1,1 МБ проходят нормально (2–3 с). Поэтому релей — **только для мелких JSON** (пульс P3.27, Bot API `getMe`/`getUpdates`/`sendMessage`); файлы из Telegram идут через `/tgfile` → публикация в ntfy → слушатель кладёт в `workspace/inbox`. Квоты ntfy.sh: 15 МБ/вложение, 100 МБ/посетитель, ~250 сообщений/день; лимит Bot API на скачивание — 20 МБ.
 
 ## Что где лежит
 | Что | Где |

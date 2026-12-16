@@ -135,41 +135,34 @@ def tg_reply(chat_id: int, text: str):
         _log_inbox("tg_reply failed: " + repr(e))
 
 def tg_download_file(file_id: str, target_path: str) -> tuple:
-    """Скачивает файл из Telegram через релей. Возвращает (ok, описание). Все шаги — в лог."""
+    """Файл качает сам релей и кладёт в Blobs, мы забираем готовое (прямой поток подвисал — P3.29)."""
     t0 = time.time()
-    steps = {}
-    for attempt in (1, 2):
+    secret = os.getenv("CLOUD_HEARTBEAT_SECRET", "").strip()
+    try:
+        r1 = requests.get(f"{TG_API_BASE}/tgfile", params={"k": secret, "file_id": file_id}, timeout=(10, 60))
         try:
-            r_info = requests.get(f"{TG_API_BASE}/bot{TG_TOKEN}/getFile?file_id={file_id}", timeout=(10, 45))
-            steps["getFile"] = r_info.status_code
-            if not r_info.ok:
-                _log_inbox(f"getFile HTTP {r_info.status_code} (попытка {attempt}): {r_info.text[:120]}")
-                if attempt == 1:
-                    time.sleep(1)
-                    continue
-                return False, f"getFile HTTP {r_info.status_code}: {r_info.text[:120]}"
-            info = r_info.json().get("result", {})
-            file_path = info.get("file_path", "")
-            declared = info.get("file_size", 0)
-            r_bin = requests.get(f"{TG_API_BASE}/file/bot{TG_TOKEN}/{file_path}", timeout=(10, 90))
-            steps["download"] = r_bin.status_code
-            if r_bin.ok:
-                with open(target_path, "wb") as f:
-                    f.write(r_bin.content)
-                _log_inbox(f"скачан {os.path.basename(target_path)}: {len(r_bin.content)} байт (заявлено {declared}), {time.time()-t0:.1f} с, шаги {steps}")
-                return True, "OK"
-            _log_inbox(f"download HTTP {r_bin.status_code} (попытка {attempt}), {time.time()-t0:.1f} с, шаги {steps}")
-            if attempt == 1:
-                time.sleep(1)
-                continue
-            return False, f"download HTTP {r_bin.status_code}: {r_bin.text[:120]}"
-        except Exception as e:
-            _log_inbox(f"скачивание {type(e).__name__} (попытка {attempt}), {time.time()-t0:.1f} с, шаги {steps}: {str(e)[:160]}")
-            if attempt == 1:
-                time.sleep(1)
-                continue
-            return False, f"{type(e).__name__}: {str(e)[:160]}"
-    return False, "неизвестная ошибка"
+            j = r1.json()
+        except Exception:
+            j = {}
+        if not r1.ok or not j.get("ok"):
+            _log_inbox(f"tgfile pull HTTP {r1.status_code} за {time.time()-t0:.1f} с: {str(j)[:200]}")
+            return False, f"tgfile HTTP {r1.status_code}: {str(j)[:160]}"
+        _log_inbox(f"tgfile: сервер скачал {j.get('size')} байт за {j.get('ms')} мс (telegram_path={j.get('telegram_path')})")
+        if j.get("ntfy_url"):
+            # Файл уже переложен в ntfy — его сохранит ntfy-поток (релей netlify не тянет крупные потоки)
+            _log_inbox(f"tgfile: файл отдан в ntfy ({j.get('ntfy_url')}), ждём ntfy-поток")
+            return True, "OK (через ntfy)"
+        r2 = requests.get(f"{TG_API_BASE}/tgfile/{j['key']}", params={"k": secret}, timeout=(10, 90))
+        if not r2.ok:
+            _log_inbox(f"tgfile get HTTP {r2.status_code}")
+            return False, f"tgfile get HTTP {r2.status_code}"
+        with open(target_path, "wb") as f:
+            f.write(r2.content)
+        _log_inbox(f"скачан {os.path.basename(target_path)}: {len(r2.content)} байт, всего {time.time()-t0:.1f} с")
+        return True, "OK"
+    except Exception as e:
+        _log_inbox(f"tgfile {type(e).__name__} за {time.time()-t0:.1f} с: {str(e)[:160]}")
+        return False, f"{type(e).__name__}: {str(e)[:160]}"
 
 def telegram_loop():
     if not TG_TOKEN:

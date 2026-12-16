@@ -10,6 +10,12 @@ const TELEGRAM = "https://api.telegram.org";
 const STRIP = new Set(["host", "connection", "content-length", "accept-encoding"]);
 const STORE = "johnny";
 
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj, null, 2) + "\n", {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8" },
+  });
+
 export default async (req) => {
   const url = new URL(req.url);
 
@@ -46,6 +52,83 @@ export default async (req) => {
       note: (url.searchParams.get("note") || "").slice(0, 200),
     });
     return new Response("ok\n");
+  }
+
+  // --- P3.29: приём файлов из Telegram. Файл качает САМ сервер и кладёт в Blobs,
+  // клиент забирает готовое (потоковая отдача через функцию подвисала на фото).
+  if (url.pathname.replace(/\/+$/, "").startsWith("/tgfile")) {
+    const token = (url.searchParams.get("k") || req.headers.get("x-heartbeat-token") || "").trim();
+    const expect = (process.env.HEARTBEAT_TOKEN || "").trim();
+    if (!expect || token !== expect) return new Response("токен не принят\n", { status: 403 });
+    const store = getStore(STORE);
+
+    // /tgfile/<key> — отдать ранее сохранённый файл
+    const keyInPath = url.pathname.replace(/^\/tgfile\/?/, "");
+    if (keyInPath) {
+      const data = await store.getWithMetadata(decodeURIComponent(keyInPath), { type: "arrayBuffer" });
+      if (!data) return new Response("нет такого файла\n", { status: 404 });
+      const mime = (data.metadata && data.metadata.mime) || "application/octet-stream";
+      return new Response(data.data, { headers: { "content-type": mime } });
+    }
+
+    // /tgfile?file_id=... — скачать из Telegram и сохранить в Blobs
+    const fileId = (url.searchParams.get("file_id") || "").trim();
+    const bot = (process.env.TG_BOT_TOKEN || "").trim();
+    if (!fileId || !bot) return json({ ok: false, error: "нужны file_id и TG_BOT_TOKEN" }, 400);
+    const t0 = Date.now();
+    try {
+      const rInfo = await fetch(
+        `${TELEGRAM}/bot${bot}/getFile?file_id=${encodeURIComponent(fileId)}`,
+        { signal: AbortSignal.timeout(20000) }
+      );
+      const info = await rInfo.json();
+      if (!info.ok) return json({ ok: false, step: "getFile", info, ms: Date.now() - t0 }, 502);
+      const fp = info.result.file_path;
+      const declared = info.result.file_size || 0;
+      const rBin = await fetch(`${TELEGRAM}/file/bot${bot}/${fp}`, { signal: AbortSignal.timeout(45000) });
+      if (!rBin.ok) return json({ ok: false, step: "download", status: rBin.status, ms: Date.now() - t0 }, 502);
+      const buf = Buffer.from(await rBin.arrayBuffer());
+      const key = `files/${Date.now()}_${String(fp).split("/").pop()}`;
+      const mime = rBin.headers.get("content-type") || "application/octet-stream";
+      const name = String(fp).split("/").pop() || "file.bin";
+      await store.set(key, buf, { metadata: { mime, telegram_path: fp, declared } });
+
+      // Перекладываем в ntfy: из домашней сети *.netlify.app не тянет потоки больше
+      // ~десятков КБ (замер 16.12.2026), а ntfy отдаёт и мегабайты. Слушатель заберёт
+      // вложение из своего ntfy-потока автоматически.
+      let ntfyUrl = "";
+      let ntfyStatus = null;
+      const ntfyTopic = (process.env.NTFY_TOPIC || "").trim();
+      if (ntfyTopic) {
+        const up = await fetch(`https://ntfy.sh/${ntfyTopic}_in`, {
+          method: "PUT",
+          headers: { Filename: name, "Content-Type": mime },
+          body: buf,
+          signal: AbortSignal.timeout(30000),
+        }).catch(() => ({ ok: false, status: 0 }));
+        ntfyStatus = up.status;
+        if (up.ok) {
+          try {
+            const j = await up.json();
+            ntfyUrl = (j.attachment && j.attachment.url) || "";
+          } catch {
+            ntfyUrl = "";
+          }
+        }
+      }
+      return json({
+        ok: true,
+        key,
+        size: buf.length,
+        declared,
+        ms: Date.now() - t0,
+        telegram_path: fp,
+        ntfy_status: ntfyStatus,
+        ntfy_url: ntfyUrl,
+      });
+    } catch (e) {
+      return json({ ok: false, step: "exception", error: String(e), ms: Date.now() - t0 }, 504);
+    }
   }
 
   // Входящие файлы (фото/документы): api.telegram.org/file/bot<token>/<path>

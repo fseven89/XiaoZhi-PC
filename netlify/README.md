@@ -49,7 +49,8 @@ netlify deploy --prod --dir . # создаст сайт, вернёт URL вид
 | Кусок | Что делает |
 |---|---|
 | `functions/tg.mjs` → `/bot…` | прокси в Bot API (`getMe`, `sendMessage`, `getUpdates`, …) |
-| `functions/tg.mjs` → `/file/bot…` | скачивание входящих файлов (фото/документы). **16.12: путь не был пропущен → 404 при приёме фото** |
+| `functions/tg.mjs` → `/file/bot…` | скачивание входящих файлов напрямую. **16.12: путь работает, но из домашней сети потоки больше ~десятков КБ не проходят** (см. ниже) |
+| `functions/tg.mjs` → `/tgfile?file_id=…` | **рабочий приём файлов:** релей сам качает файл у Telegram и **перекладывает его в ntfy** (`NTFY_TOPIC`), клиент забирает из ntfy-потока; `?show=1`-аналога нет, ответ — JSON с размером и `ntfy_url` |
 | `functions/tg.mjs` → `/beat` | принимает `POST/GET /beat?k=<HEARTBEAT_TOKEN>` (или заголовок `X-Heartbeat-Token`), пишет пульс в Netlify Blobs (`last_beat`); `?show=1` — чтение состояния, `?check=1[&alarm=1]` — ручной прогон сторожа |
 | `functions/check.mjs` | по расписанию `*/5 * * * *` читает пульс: молчание > `STALE_MIN` (15 мин) → тревога в Telegram (не чаще `ALERT_EVERY_MIN` = 60 мин); пульс вернулся → «🟢 снова на связи» |
 
@@ -58,6 +59,12 @@ netlify deploy --prod --dir . # создаст сайт, вернёт URL вид
 
 Со стороны ПК: в `.env` → `CLOUD_HEARTBEAT_URL=https://<сайт>.netlify.app/beat` (если не задан — старый путь
 `CLOUD_VPS_URL/sbge-heartbeat`, который сейчас мёртв). Смысл `CLOUD_HEARTBEAT_SECRET` — общий токен пульса.
+
+> **Сетевой замер 16.12.2026 (важно):** из домашней сети `*.netlify.app` **не пропускает потоки больше ~десятков КБ** —
+> POST 32 КБ → нет ответа (19 с), POST 200 КБ → обрыв на 65 343 байт, GET фото 129 КБ → виснет
+> (в Python — ошибка с `port=443`); при этом запросы до функции Netlify вообще не доходят (у них лимит 6 МБ).
+> `ntfy.sh` и `api.proxyapi.ru` по 200 КБ–1,1 МБ проходят за 2–3 с. Поэтому: **релей — только мелкие JSON**,
+> **файлы — через ntfy**. Квоты ntfy.sh: 15 МБ/вложение, 100 МБ/посетитель, ~250 сообщений/день; Bot API — 20 МБ.
 
 > Настройка расписания: в коде `export const config = { schedule: "@every 5m" }`. Так рекомендует Netlify;
 > альтернатива — `[functions."check"] schedule = "@every 5m"` в `netlify.toml`. Минимальный шаг — 1 минута,

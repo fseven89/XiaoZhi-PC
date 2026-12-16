@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """P0.13: авторизация локального инбокса :8787 (аудит 15.12.2026, M1)."""
 import ntfy_inbox_listener as inbox
 

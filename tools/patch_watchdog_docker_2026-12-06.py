@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 r"""
 Правка: сторож больше не «моргает» Docker Desktop.
 Причина: при холодном старте WSL2 команда `docker info` не укладывается в 25 с,
@@ -10,7 +9,6 @@ r"""
   3) кулдаун: не более одной попытки запуска в 10 минут (logs/docker_launch.ts).
 Бэкап: $env:TEMP\xiaozhi_pre_dockerfix_<ts>\bridge_watchdog.py
 """
-import io
 import os
 import shutil
 import sys
@@ -21,7 +19,7 @@ PATH = r"C:\XiaoZhi-PC\bridge_watchdog.py"
 TS = time.strftime("%Y%m%d_%H%M%S")
 BKP_DIR = os.path.join(tempfile.gettempdir(), f"xiaozhi_pre_dockerfix_{TS}")
 
-with io.open(PATH, encoding="utf-8", newline="") as f:
+with open(PATH, encoding="utf-8", newline="") as f:
     text = f.read()
 NL = "\r\n" if "\r\n" in text else "\n"
 
@@ -142,10 +140,10 @@ text = text.replace(n("def ensure_docker_containers():"), n(HELPERS))
 text = text.replace(n('probe = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=25)'),
                     n('probe = subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=45)'))
 
-with io.open(PATH, "w", encoding="utf-8", newline="") as f:
+with open(PATH, "w", encoding="utf-8", newline="") as f:
     f.write(text)
 
-back = io.open(PATH, encoding="utf-8", newline="").read()
+back = open(PATH, encoding="utf-8", newline="").read()
 res = {
     "помощники добавлены": "_docker_desktop_running" in back and "_docker_launch_allowed" in back,
     "повторный запуск исключён": "уже запущен - жду готовности" in back,
@@ -161,5 +159,6 @@ if not all(res.values()):
     sys.exit(1)
 
 import py_compile
+
 py_compile.compile(PATH, doraise=True)
 print("[OK] синтаксис чист, бэкап =", dst)

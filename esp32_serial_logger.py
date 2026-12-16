@@ -1,10 +1,15 @@
-# -*- coding: utf-8 -*-
 # esp32_serial_logger.py - v3 (2026-12-03)
 # v3: 1) синглтон через именованный мютекс; 2) монопольное открытие порта (exclusive);
 #     3) DTR/RTS при открытии не трогаем (dsrdtr/rtscts) - кандидат в причины сбросов борта;
 #     4) свой журнал ошибок logs/esp32_serial_logger.log; 5) обрезка лога только при закрытом файле;
 #     6) при занятом порте выходим, а не колотим открытие каждые 5 секунд.
-import os, sys, time, datetime, ctypes, serial
+import ctypes
+import datetime
+import os
+import sys
+import time
+
+import serial
 
 BASE_DIR = r"C:\XiaoZhi-PC"
 LOG_FILE = os.path.join(BASE_DIR, "logs", "esp32_live.log")

@@ -17,6 +17,7 @@ import logging.handlers
 import os
 import sys
 import time
+
 import websockets
 from dotenv import load_dotenv
 
@@ -79,7 +80,7 @@ async def pipe_stdin_to_ws(proc, ws):
         if message:
             try:
                 await asyncio.wait_for(ws.send(message), timeout=20)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.warning("Отправка в облако не проходит 20 секунд - соединение мертво, переподключаюсь.")
                 return
             _touch_heartbeat()

@@ -1,9 +1,11 @@
-# -*- coding: utf-8 -*-
 """patch_llm_cascade.py — каскад LLM: Cloudflare (бесплатный) -> ProxyAPI (платный).
 Правит .env (LLM_BASE_URL/LLM_MODEL) и pc_agent.py (_call_gemini_proxy).
 Бэкапы создаются автоматически в backups\\. Запуск: python tools\\patch_llm_cascade.py
 """
-import os, re, shutil, sys
+import os
+import re
+import shutil
+import sys
 from datetime import datetime
 
 ROOT = r"C:\XiaoZhi-PC"
@@ -26,7 +28,7 @@ with open(ENV, "r", encoding="utf-8") as f:
     env = f.read()
 
 def set_kv(text, key, value):
-    pat = re.compile(rf"^{key}=.*$", re.M)
+    pat = re.compile(rf"^{key}=.*$", re.MULTILINE)
     if pat.search(text):
         return pat.sub(f"{key}={value}", text)
     return text + f"\n{key}={value}\n"

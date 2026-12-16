@@ -1,4 +1,3 @@
-import pytest
 from redline_guard import RedLineGuard
 
 

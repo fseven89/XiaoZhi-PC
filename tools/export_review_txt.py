@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # tools\export_review_txt.py
 # Выгружает файлы форматов .yaml/.jsonl/.ps1/.yml/.ini/.log/.json в копии .txt
 # (для передачи на анализ) с маскировкой секретов. Источники не изменяются.
@@ -110,7 +109,7 @@ def main():
         idx += 1
         total += write_txt(idx, "sdkconfig_" + rel, mask(hdr + "# SDKCONFIG: %s\n\n%s\n" % (rel, "\n".join(keep))))
 
-    print("")
+    print()
     print("файлов: %d | байт: %d | замаскировано: %d" % (idx, total, STAT["masked"]))
     print("каталог:", OUT_DIR)
     return 0

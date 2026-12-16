@@ -1,7 +1,10 @@
-# -*- coding: utf-8 -*-
 """Анализ минидампов Windows: код BSOD + suspect-драйверы. Только чтение."""
-import re, sys, glob, os
+import glob
+import os
+import re
+import sys
 from collections import Counter
+
 
 def analyze(path):
     data = open(path, "rb").read()

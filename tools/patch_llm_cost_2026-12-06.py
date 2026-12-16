@@ -1,6 +1,5 @@
 #!/usr/bin/env python
-# -*- coding: utf-8 -*-
-"""
+r"""
 PATCH: оптимизация стоимости LLM-запросов (2026-12-06)
 Автор патча: ассистент (Chatbox) для Курчицикого М.С (fseven89).
 
@@ -17,10 +16,10 @@ PATCH: оптимизация стоимости LLM-запросов (2026-12-0
   python tools\patch_llm_cost_2026-12-06.py            # сухой прогон (ничего не пишет)
   python tools\patch_llm_cost_2026-12-06.py --apply    # применить (с бэкапом)
 """
-import os
-import sys
-import shutil
 import datetime
+import os
+import shutil
+import sys
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BACKUP_DIR = os.path.join(BASE_DIR, "backups")

@@ -3,13 +3,18 @@
 # Принимает голосовой запрос → вызывает execute_with_avr → отдаёт ответ
 # 08.12: добавлены STT (faster-whisper base) и TTS (Silero :8010) для fallback
 
-import os, sys, json, io, time
-from fastapi import FastAPI, Request, UploadFile, File
-from fastapi.responses import JSONResponse, Response
+import json
+import os
+import sys
+import time
+
 import uvicorn
+from fastapi import FastAPI, File, Request, UploadFile
+from fastapi.responses import JSONResponse, Response
 
 sys.path.insert(0, r"C:\XiaoZhi-PC")
 from dotenv import load_dotenv
+
 load_dotenv(r"C:\XiaoZhi-PC\.env", override=True)
 
 import failover_power_grid as fg
@@ -41,6 +46,7 @@ def transcribe_audio(audio_bytes: bytes) -> str:
 
 # === TTS: Silero :8010 ===
 import urllib.request
+
 
 def synthesize_speech(text: str) -> bytes:
     """Текст → WAV через Silero TTS (:8010)."""

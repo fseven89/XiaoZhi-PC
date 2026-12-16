@@ -1,10 +1,10 @@
-# -*- coding: utf-8 -*-
 """Генератор фона CP2077 для экрана колонки 240x240 (xiaozhi theme).
 Жёлто-чёрный HUD: рамка, угловые скобы, глитч-сканлайны, circuits.
 Без текста — центр тёмный, чтобы чат читался.
 """
-from PIL import Image, ImageDraw
 import random
+
+from PIL import Image, ImageDraw
 
 W = H = 240
 YELLOW = (245, 215, 66)      # CP2077 жёлтый

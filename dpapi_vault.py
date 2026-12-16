@@ -1,5 +1,8 @@
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
-import base64, json, os, subprocess
+import base64
+import json
+import os
+import subprocess
 from pathlib import Path
 
 BASE_DIR = Path(r"C:\XiaoZhi-PC")

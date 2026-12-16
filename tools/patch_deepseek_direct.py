@@ -4,7 +4,9 @@
 # Регламент: бэкап -> правка -> перечитать -> подтвердить -> напечатать изменения.
 # Запуск: C:\XiaoZhi-PC\venv\Scripts\python.exe C:\XiaoZhi-PC\tools\patch_deepseek_direct.py
 
-import os, shutil, datetime
+import datetime
+import os
+import shutil
 
 BASE = r"C:\XiaoZhi-PC"
 

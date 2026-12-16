@@ -1,9 +1,13 @@
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
 # Module: Cloud Sentinel & Failover Monitor (24/7 VPS Node)
 
-import os, time, threading, datetime, requests
-from http.server import HTTPServer, BaseHTTPRequestHandler
-from urllib.parse import quote
+import datetime
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import requests
 from dotenv import load_dotenv
 
 load_dotenv()

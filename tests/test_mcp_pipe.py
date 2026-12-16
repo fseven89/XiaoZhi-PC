@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Тесты моста mcp_pipe.py (async-трубы облако <-> pc_agent). Этап 1 плана «Грамотность».
 
 WebSocket и дочерний процесс замоканы фейками — реальная сеть не нужна.
@@ -6,7 +5,6 @@ WebSocket и дочерний процесс замоканы фейками —
 import asyncio
 
 import pytest
-import websockets
 
 import mcp_pipe
 
@@ -88,7 +86,7 @@ async def test_stdin_to_ws_forwards_lines():
 @pytest.mark.asyncio
 async def test_stdin_to_ws_dead_connection_exits():
     proc = FakeProc([b"data\n", b"more\n"])
-    ws = FakeWS(send_exc=asyncio.TimeoutError())
+    ws = FakeWS(send_exc=TimeoutError())
     await asyncio.wait_for(mcp_pipe.pipe_stdin_to_ws(proc, ws), timeout=2)
     # вышли после первого же таймаута, вторую строку не отправили
     assert ws.sent == []

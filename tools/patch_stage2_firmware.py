@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 r"""
 Этап 2 — правки ПРОШИВКИ. По умолчанию СУХОЙ ПРОГОН: только проверка якорей.
 
@@ -14,7 +13,6 @@ r"""
 ограничению по памяти хоста сборку и OTA выполнять ТОЛЬКО после закрытия MemTest86.
 Бэкапы: $env:TEMP\xiaozhi_pre_stage2_<ts>\
 """
-import io
 import os
 import shutil
 import sys
@@ -85,7 +83,7 @@ for i, (path, old, new) in enumerate(MOJIBAKE, start=1):
 
 
 def read(p):
-    with io.open(p, encoding="utf-8", newline="") as f:
+    with open(p, encoding="utf-8", newline="") as f:
         return f.read()
 
 
@@ -120,7 +118,7 @@ for path, old, new, label in EDITS:
     text = read(path)
     nl = "\r\n" if "\r\n" in text else "\n"
     text = text.replace(old.replace("\n", nl), new.replace("\n", nl))
-    with io.open(path, "w", encoding="utf-8", newline="") as f:
+    with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
     back = read(path)
     ok = new.replace("\n", nl) in back and old.replace("\n", nl) not in back

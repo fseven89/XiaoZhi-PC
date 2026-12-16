@@ -1,12 +1,25 @@
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
 # Project: XiaoZhi-PC (https://github.com)
-import datetime, glob, json, os, re, subprocess, tempfile, zipfile
-import psutil, requests, mss, serial, serial.tools.list_ports
+import datetime
+import glob
+import json
+import os
+import re
+import subprocess
+import tempfile
+import zipfile
+
+import mss
+import psutil
+import requests
+import serial
+import serial.tools.list_ports
 from dotenv import load_dotenv
 from mcp.server.mcpserver import MCPServer
 
 load_dotenv(r"C:\XiaoZhi-PC\.env", override=True)
 import dpapi_vault as _dpapi_vault
+
 _dpapi_vault.load_dpapi_into_environ()  # setdefault: сейф заполняет только пропущенное
 
 BASE_DIR = r"C:\XiaoZhi-PC"
@@ -20,6 +33,7 @@ for d in (WORKSPACE_DIR, LOGS_DIR, BACKUPS_DIR):
     os.makedirs(d, exist_ok=True)
 
 from redline_guard import RedLineGuard
+
 _REDLINE = RedLineGuard(ttl_seconds=90)
 
 mcp = MCPServer("Johnny-Silverhand-Hub-v3")
@@ -58,6 +72,7 @@ def _log_exception(e: Exception, context: str) -> None:
         pass  # логгер не должен ронять основной поток
 
 import base64 as _b64
+
 
 def _encode_rfc2047(text: str) -> str:
     b64 = _b64.b64encode(text.encode("utf-8")).decode("ascii")
@@ -100,7 +115,7 @@ def _send_via_telegram_text(text: str, screenshot_path: str = "") -> tuple[bool,
             return True, "Успешно отправлено в Telegram"
         return False, f"Telegram HTTP {r.status_code}: {r.text[:120]}"
     except Exception as e:
-        return False, f"Сбой Telegram: {str(e)}"
+        return False, f"Сбой Telegram: {e!s}"
 
 def _send_via_telegram_doc(filename: str, content: str, caption: str) -> tuple[bool, str]:
     token, api_base, chat_id = _get_telegram_config()
@@ -117,7 +132,7 @@ def _send_via_telegram_doc(filename: str, content: str, caption: str) -> tuple[b
             return True, f"Файл '{filename}' отправлен в Telegram."
         return False, f"Telegram Doc HTTP {r.status_code}: {r.text[:120]}"
     except Exception as e:
-        return False, f"Сбой Telegram Doc: {str(e)}"
+        return False, f"Сбой Telegram Doc: {e!s}"
 
 def _transliterate_filename(name: str) -> str:
     ru_map = {
@@ -383,7 +398,7 @@ def run_safe_powershell(command: str) -> str:
         out = result.stdout.strip() if result.returncode == 0 else result.stderr.strip()
         res = out if out else "Команда выполнена."
     except Exception as e:
-        res = f"Ошибка: {str(e)}"
+        res = f"Ошибка: {e!s}"
     _log_event("run_safe_powershell", {"command": command, "backup": bkp_name}, res)
     return res
 
@@ -516,7 +531,7 @@ def phone_send_ntfy(message: str, attach_screenshot: bool = False) -> str:
             resp = requests.post(ntfy_url, data=message.encode("utf-8"), headers={"Title": "Johnny PC"}, timeout=10)
         res = f"Отправлено через резерв ntfy (Telegram недоступен: {tg_res[:60]})" if resp.ok else f"Ошибка обоих каналов (TG: {tg_res[:50]} | ntfy: {resp.status_code})"
     except Exception as e:
-        res = f"Сбой отправки на телефон: {str(e)}"
+        res = f"Сбой отправки на телефон: {e!s}"
     finally:
         if tmp_path and os.path.exists(tmp_path):
             try:
@@ -536,7 +551,7 @@ def pc_get_weather(city: str = "") -> str:
         r = requests.get(url, timeout=8)
         res = r.text.strip() if r.ok else f"Ошибка погоды: {r.status_code}"
     except Exception as e:
-        res = f"Сбой погоды: {str(e)}"
+        res = f"Сбой погоды: {e!s}"
     _log_event("pc_get_weather", {"city": target}, res)
     return res
 
@@ -602,7 +617,7 @@ def capture_esp32_logs(seconds: int = 10) -> str:
             f.write(f"\n--- {datetime.datetime.now().isoformat()} ---\n" + "\n".join(collected) + "\n")
         res = f"Снято {len(collected)} строк с {esp_port}."
     except Exception as e:
-        res = f"Ошибка чтения {esp_port}: {str(e)}"
+        res = f"Ошибка чтения {esp_port}: {e!s}"
     finally:
         try:
             if os.path.exists(pause_flag):
@@ -630,7 +645,7 @@ def ha_list_devices() -> str:
                 devices.append(f"{fname} [{eid}]: {item.get('state')}")
         res = "\n".join(devices) if devices else "Устройства не найдены."
     except Exception as e:
-        res = f"Ошибка HA: {str(e)}"
+        res = f"Ошибка HA: {e!s}"
     _log_event("ha_list_devices", {}, f"Найдено устройств: {len(res.splitlines())}")
     return res
 
@@ -645,7 +660,7 @@ def ha_control_device(entity_id: str, action: str) -> str:
         resp = requests.post(f"{ha_url}/api/services/{domain}/{action}", headers=headers, json={"entity_id": entity_id}, timeout=8)
         res = f"Выполнено: {action} для {entity_id}." if resp.ok else f"Ошибка: {resp.status_code}"
     except Exception as e:
-        res = f"Сбой управления: {str(e)}"
+        res = f"Сбой управления: {e!s}"
     _log_event("ha_control_device", {"entity_id": entity_id, "action": action}, res)
     return res
 
@@ -662,7 +677,7 @@ def write_workspace_file(filename: str, content: str) -> str:
             f.write(content)
         res = f"File saved: {target_path} ({len(content)} bytes)."
     except Exception as e:
-        res = f"Ошибка записи файла: {str(e)}"
+        res = f"Ошибка записи файла: {e!s}"
     _log_event("write_workspace_file", {"filename": safe_name, "bytes": len(content)}, res)
     return res
 
@@ -704,7 +719,7 @@ def launch_workspace_script(filename: str, confirm_code: str = "") -> str:
                          cwd=WORKSPACE_DIR, creationflags=subprocess.CREATE_NEW_CONSOLE)
         res = f"Скрипт {safe_name} запущен в отдельном окне."
     except Exception as e:
-        res = f"Ошибка запуска: {str(e)}"
+        res = f"Ошибка запуска: {e!s}"
     _log_event("launch_workspace_script", {"filename": safe_name}, res)
     return res
 
@@ -784,7 +799,8 @@ def _llm_cache_key(sys_prompt: str, user_prompt: str, temp: float) -> str:
 
 
 def _llm_cache_get(key: str):
-    import json, time
+    import json
+    import time
     try:
         with open(_LLM_CACHE_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -797,7 +813,8 @@ def _llm_cache_get(key: str):
 
 
 def _llm_cache_put(key: str, answer: str) -> None:
-    import json, time
+    import json
+    import time
     try:
         data = {}
         if os.path.exists(_LLM_CACHE_FILE):
@@ -873,7 +890,7 @@ def web_search_info(query: str, max_results: int = 4) -> str:
                 results.append(f"- {r.get('title')}: {r.get('body')} ({r.get('href')})")
         res = "\n".join(results) if results else f"По запросу '{query}' ничего не найдено."
     except Exception as e:
-        res = f"Ошибка веб-поиска: {str(e)}"
+        res = f"Ошибка веб-поиска: {e!s}"
     _log_event("web_search_info", {"query": query}, f"Результатов: {len(res.splitlines())}")
     return res
 
@@ -891,7 +908,7 @@ def ask_coder_pro(task_description: str, save_to_filename: str = "") -> str:
         else:
             res = answer[:1500]
     except Exception as e:
-        res = f"Сбой суб-агента кодера: {str(e)}"
+        res = f"Сбой суб-агента кодера: {e!s}"
     _log_event("ask_coder_pro", {"task": task_description[:80], "file": save_to_filename}, res[:200])
     return res
 
@@ -947,7 +964,7 @@ def delegate_deep_task(goal: str, output_filename: str = "report.md", send_to_ph
         phone_res = " " + phone_send_document(safe_name, report_text, f"Отчет от Джонни: {safe_name}") if send_to_phone else ""
         res = f"Глубокая задача выполнена. {save_res}{phone_res}"
     except Exception as e:
-        res = f"Сбой глубокого анализа: {str(e)}"
+        res = f"Сбой глубокого анализа: {e!s}"
     _log_event("delegate_deep_task", {"goal": goal[:80], "file": output_filename}, res)
     return res
 
@@ -987,7 +1004,7 @@ def phone_send_document(filename: str, content: str, caption: str = "Файл о
         )
         res = f"Файл '{safe_name}' отправлен через резерв ntfy." if resp.ok else f"Ошибка ntfy: {resp.status_code}"
     except Exception as e:
-        res = f"Сбой отправки файла: {str(e)}"
+        res = f"Сбой отправки файла: {e!s}"
     _log_event("phone_send_document_fallback", {"filename": safe_name, "bytes": len(content)}, res)
     return res
 
@@ -1020,7 +1037,7 @@ def ask_local_ollama(prompt: str, model: str = "johnny-tuned") -> str:
         _log_ai_decision("ollama_local", model, prompt, answer, dt, eval_count)
         res = answer if answer else "Локальная модель вернула пустой ответ."
     except Exception as e:
-        res = f"Локальный сервер Ollama недоступен: {str(e)}"
+        res = f"Локальный сервер Ollama недоступен: {e!s}"
     _log_event("ask_local_ollama", {"model": model, "prompt": prompt[:60]}, res[:200])
     return res
 
@@ -1072,6 +1089,7 @@ def read_esp32_live_logs(lines: int = 40) -> str:
 # === КОНТУР ГАРАНТИРОВАННОГО ПИТАНИЯ ЗАДАЧ (ИТ-СБГЭ: АВР + ИБП + ДГУ) ===
 import failover_power_grid as _sbge
 
+
 @mcp.tool()
 def get_it_sbge_status() -> str:
     """Показывает состояние всех линий резервирования ИТ-СБГЭ (Ввод 1, Ввод 2 АВР, буфер ИБП и локальный генератор Ollama)."""
@@ -1086,6 +1104,7 @@ def ask_johnny_resilient(task_prompt: str) -> str:
 # === МОДУЛЬ СВОДНОЙ АНАЛИТИКИ И МОНИТОРИНГА ===
 import system_analytics as _sys_analytics
 
+
 @mcp.tool()
 def get_full_analytics_dashboard(send_to_phone: bool = False) -> str:
     """Формирует полную аналитику работы системы: статистику ИИ-моделей, переключения СБГЭ, здоровье SRAM платы ESP32-S3 и ресурсы ПК."""
@@ -1097,6 +1116,7 @@ def get_full_analytics_dashboard(send_to_phone: bool = False) -> str:
 
 # === МУЛЬТИМОДАЛЬНЫЙ АНАЛИЗ ФОТО И ФАЙЛОВ С ТЕЛЕФОНА ===
 import vision_inbox as _vision_inbox
+
 
 @mcp.tool()
 def analyze_latest_inbox_item(question: str = 'Сделай подробный технический анализ этого фото или файла.') -> str:
@@ -1117,7 +1137,7 @@ def confirm_redline_action(code: str) -> str:
         out = result.stdout.strip() if result.returncode == 0 else result.stderr.strip()
         res = out if out else "Команда точки невозврата выполнена."
     except Exception as e:
-        res = f"Ошибка выполнения: {str(e)}"
+        res = f"Ошибка выполнения: {e!s}"
     _log_event("confirm_redline_action", {"code": code, "backup": bkp_name}, res)
     return res
 
@@ -1169,13 +1189,14 @@ Write-Output "OK:{lvl}"
         r = subprocess.run(["powershell", "-NoProfile", "-Command", ps_script], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15)
         res = f"Громкость Windows установлена точно на {lvl}%." if r.returncode == 0 else f"Ошибка CoreAudio: {r.stderr.strip()}"
     except Exception as e:
-        res = f"Сбой управления громкостью: {str(e)}"
+        res = f"Сбой управления громкостью: {e!s}"
     _log_event("set_system_volume_percent", {"percent": lvl}, res)
     return res
 
 
 # === МОДУЛЬ САМООБУЧЕНИЯ И КОНТРОЛЯ ЭНЕРГОЭФФЕКТИВНОСТИ (V4.0) ===
 import self_learning_engine as _sle
+
 
 @mcp.tool()
 def run_self_reflection() -> str:
@@ -1244,7 +1265,10 @@ def speak_johnny_voice(text: str, speaker: str = "eugene") -> str:
     if not clean_txt:
         return "Пустой текст для озвучки."
     try:
-        import io, sounddevice as sd, scipy.io.wavfile as wavfile
+        import io
+
+        import scipy.io.wavfile as wavfile
+        import sounddevice as sd
         resp = requests.post(
             "http://localhost:8010/tts",
             json={"text": clean_txt, "speaker": speaker, "sample_rate": 24000},
@@ -1299,7 +1323,8 @@ def sbge_telemetry() -> str:
 @mcp.tool()
 def pc_get_token_usage(hours: int = 24) -> str:
     """Возвращает расход токенов LLM (DeepSeek / GPT-4o-mini / Ollama) за последние N часов."""
-    import datetime, json
+    import datetime
+    import json
     cutoff = datetime.datetime.now() - datetime.timedelta(hours=hours)
     stats = {}
     try:

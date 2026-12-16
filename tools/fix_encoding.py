@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # tools\fix_encoding.py
 # v3 (2026-12-03): восстановление кириллицы, испорченной перекодировкой cp1251<->utf-8.
 #
@@ -142,7 +141,7 @@ def main():
             print("  строка", i, repr(frag[:70]))
 
     if not do_apply:
-        print("")
+        print()
         print("ПРОБНЫЙ ПРОГОН. Ничего не записано. Для записи добавь --apply")
         return 0
 

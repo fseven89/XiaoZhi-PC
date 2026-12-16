@@ -1,8 +1,9 @@
-import json
 import datetime
-from pathlib import Path
+import json
 from collections import Counter
-from typing import Dict, Any
+from pathlib import Path
+from typing import Any
+
 import psutil
 
 BASE_DIR = Path(r"C:\XiaoZhi-PC")
@@ -11,7 +12,7 @@ WORKSPACE_DIR = BASE_DIR / "workspace"
 LESSONS_FILE = WORKSPACE_DIR / "lessons_learned.json"
 
 
-def _load_lessons() -> Dict[str, Any]:
+def _load_lessons() -> dict[str, Any]:
     if LESSONS_FILE.exists():
         try:
             return json.loads(LESSONS_FILE.read_text(encoding="utf-8"))
@@ -32,7 +33,7 @@ def _load_lessons() -> Dict[str, Any]:
     }
 
 
-def _save_lessons(data: Dict[str, Any]) -> None:
+def _save_lessons(data: dict[str, Any]) -> None:
     """P0.6: атомарная запись через os.replace — обрыв питания не портит файл."""
     import os
     import tempfile
@@ -161,7 +162,7 @@ def format_lessons_summary(limit: int = 8) -> str:
     return "\n".join(lines)
 
 
-def check_battery_and_eco_state(threshold_percent: int = 25) -> Dict[str, Any]:
+def check_battery_and_eco_state(threshold_percent: int = 25) -> dict[str, Any]:
     bat = psutil.sensors_battery()
     if bat is None:
         return {"has_battery": False, "plugged": True, "percent": 100, "eco_triggered": False, "status": "Питание от сети (стационарный режим)"}

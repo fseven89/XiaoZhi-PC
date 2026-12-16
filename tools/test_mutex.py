@@ -1,6 +1,5 @@
-# -*- coding: utf-8 -*-
 """Тест мютекса: создаём два экземпляра в одном процессе, смотрим GetLastError."""
-import ctypes, sys
+import ctypes
 
 k32 = ctypes.windll.kernel32
 

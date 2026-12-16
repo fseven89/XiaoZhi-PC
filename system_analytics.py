@@ -1,7 +1,11 @@
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
 # Module: System Telemetry & AI/Hardware Analytics Dashboard
 
-import os, json, re, shutil, datetime
+import datetime
+import json
+import os
+import re
+import shutil
 from collections import Counter
 
 BASE_DIR = r"C:\XiaoZhi-PC"

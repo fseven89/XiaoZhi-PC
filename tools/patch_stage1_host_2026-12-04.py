@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 r"""
 Этап 1 (хост, без сборки прошивки):
   A. bridge_watchdog.py — путь Docker Desktop ищется через HKCU\...\Run + типовые места

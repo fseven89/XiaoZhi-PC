@@ -1,17 +1,20 @@
-# -*- coding: utf-8 -*-
 r"""
 Этап 1, правка F: heartbeat в облако перестаёт молчать.
 Сейчас исключения и не-200 ответы глушатся `except Exception: pass`,
 из-за чего сбой пульса невидим в журнале. Добавляем логирование исхода.
 Бэкап: $env:TEMP\xiaozhi_pre_stage1f_<ts>\bridge_watchdog.py
 """
-import io, os, shutil, sys, tempfile, time
+import os
+import shutil
+import sys
+import tempfile
+import time
 
 PATH = r"C:\XiaoZhi-PC\bridge_watchdog.py"
 TS = time.strftime("%Y%m%d_%H%M%S")
 BKP_DIR = os.path.join(tempfile.gettempdir(), f"xiaozhi_pre_stage1f_{TS}")
 
-with io.open(PATH, encoding="utf-8", newline="") as f:
+with open(PATH, encoding="utf-8", newline="") as f:
     text = f.read()
 NL = "\r\n" if "\r\n" in text else "\n"
 
@@ -43,10 +46,10 @@ dst = os.path.join(BKP_DIR, "bridge_watchdog.py")
 shutil.copy2(PATH, dst)
 
 text = text.replace(OLD, NEW)
-with io.open(PATH, "w", encoding="utf-8", newline="") as f:
+with open(PATH, "w", encoding="utf-8", newline="") as f:
     f.write(text)
 
-back = io.open(PATH, encoding="utf-8", newline="").read()
+back = open(PATH, encoding="utf-8", newline="").read()
 checks = {
     "исход логируется": 'Пульс не принят облаком' in back and 'Пульс не ушёл' in back,
     "fallback-секрет убран": 'johnny_sbge_2077' not in back,
@@ -59,5 +62,6 @@ if not all(checks.values()):
     print("[ROLLBACK]", dst)
     sys.exit(1)
 import py_compile
+
 py_compile.compile(PATH, doraise=True)
 print("[OK] F: синтаксис чист, бэкап =", dst)

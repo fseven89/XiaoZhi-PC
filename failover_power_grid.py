@@ -1,7 +1,12 @@
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
 # Module: IT-SBGE (Fault-Tolerant Cascade Failover: Input 1 -> Input 2 -> UPS Buffer -> Local Generator Ollama)
 
-import os, json, time, datetime, requests
+import datetime
+import json
+import os
+import time
+
+import requests
 
 BASE_DIR = r"C:\XiaoZhi-PC"
 LOGS_DIR = os.path.join(BASE_DIR, "logs")

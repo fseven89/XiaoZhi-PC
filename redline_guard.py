@@ -1,9 +1,7 @@
 import os
 import re
-import time
 import secrets
-from pathlib import Path
-from typing import Tuple, Optional, Dict
+import time
 
 # Критические пути Windows и проекта XiaoZhi-PC
 # USERPROFILE-based path (portable across machines)
@@ -50,9 +48,9 @@ class RedLineGuard:
 
     def __init__(self, ttl_seconds: int = 90):
         self.ttl = ttl_seconds
-        self._pending: Dict[str, dict] = {}
+        self._pending: dict[str, dict] = {}
 
-    def analyze_command(self, command: str) -> Tuple[str, str, Optional[str]]:
+    def analyze_command(self, command: str) -> tuple[str, str, str | None]:
         """
         Возвращает кортеж: (status, reason, confirm_code)
         status: 'ALLOW' | 'POINT_OF_NO_RETURN' | 'DLP_BLOCK'
@@ -86,14 +84,14 @@ class RedLineGuard:
 
         return ("ALLOW", "Действие безопасно", None)
 
-    def analyze_outbound_text(self, text: str) -> Tuple[bool, str]:
+    def analyze_outbound_text(self, text: str) -> tuple[bool, str]:
         """Проверка любого текста/файла перед отправкой в Telegram, ntfy или интернет."""
         for pattern, desc in SECRET_PATTERNS:
             if re.search(pattern, text):
                 return (False, f"DLP-блокировка: в исходящих данных найден {desc}")
         return (True, "OK")
 
-    def verify_confirmation(self, code: str) -> Optional[str]:
+    def verify_confirmation(self, code: str) -> str | None:
         """Подтверждение точки невозврата одноразовым кодом."""
         item = self._pending.pop(code.strip(), None)
         if not item:

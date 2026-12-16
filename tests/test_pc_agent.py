@@ -1,6 +1,9 @@
-import os, sys
+import os
+import sys
+
 sys.path.insert(0, r"C:\XiaoZhi-PC")
 import pc_agent
+
 
 def test_secret_redaction():
     os.environ["HA_TOKEN"] = "secret_token_999888777"

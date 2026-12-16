@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # tools\build_review_bundle.py
 # Собирает обзорный пакет workspace\REVIEW_BUNDLE.md для внешнего анализа.
 # Документы, код, состояние, разведка по ключевым настройкам. Секреты маскируются.
@@ -38,7 +37,7 @@ RECON = [("bridge_watchdog.py", r"8090|firmware|OTA|OLLAMA|DOCKER_CONTAINERS|hea
          ("mcp_pipe.py", r"wss://|endpoint|heartbeat|timeout"),
          ("sync_johnny.ps1", r"idf|build|firmware|8090")]
 
-TOOL_RE = re.compile(r"^\s*def ([a-z_][a-z0-9_]*)\(", re.M)
+TOOL_RE = re.compile(r"^\s*def ([a-z_][a-z0-9_]*)\(", re.MULTILINE)
 
 MASK_PATTERNS = [
     (re.compile(r"(?i)(token|api[_-]?key|secret|password|passwd|bearer|authorization|chat[_-]?id|topic)\s*[:=]\s*\S+"), r"\1=***"),

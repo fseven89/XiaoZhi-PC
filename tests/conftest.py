@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 """Изоляция тестов от боевых путей проекта (2026-12-04).
 
 Без этого test_workspace_file_cycle создавал автобэкап всего workspace (~368 МБ),
 а test_modes_switching менял боевой state.json.
 """
-import asyncio
 import sys
 from pathlib import Path
 

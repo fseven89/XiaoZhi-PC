@@ -1,7 +1,12 @@
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
 # Module: Smart Multimodal Vision & Phone Inbox Analyzer
 
-import os, base64, glob, requests
+import base64
+import glob
+import os
+
+import requests
+
 import failover_power_grid as sbge
 
 WORKSPACE_DIR = r"C:\XiaoZhi-PC\workspace"

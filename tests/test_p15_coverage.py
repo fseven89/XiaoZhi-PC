@@ -1,17 +1,12 @@
-# -*- coding: utf-8 -*-
 """P1.5: +6 тестов покрытия (бэкап, порог wake word, Worker-трубы, sync, preflight, redline).
 
 Изоляция от боевых путей — через conftest._isolate_prod_paths (autouse).
 """
-import json
-import os
-import re
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
-
-from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))

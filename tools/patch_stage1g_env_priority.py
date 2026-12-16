@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 r"""
 Этап 1, правка G: .env главнее сейфа (окончательно).
 Причина: сейф накладывается РАНЬШЕ .env, поэтому при расхождении значений побеждал
@@ -6,7 +5,11 @@ r"""
 при этом тот же .env из отдельного процесса давал 200).
 Бэкапы: $env:TEMP\xiaozhi_pre_stage1g_<ts>\
 """
-import io, os, shutil, sys, tempfile, time
+import os
+import shutil
+import sys
+import tempfile
+import time
 
 AGENT = r"C:\XiaoZhi-PC\pc_agent.py"
 WATCH = r"C:\XiaoZhi-PC\bridge_watchdog.py"
@@ -15,7 +18,7 @@ BKP_DIR = os.path.join(tempfile.gettempdir(), f"xiaozhi_pre_stage1g_{TS}")
 
 
 def patch(path, pairs, label):
-    with io.open(path, encoding="utf-8", newline="") as f:
+    with open(path, encoding="utf-8", newline="") as f:
         text = f.read()
     nl = "\r\n" if "\r\n" in text else "\n"
     for old, new in pairs:
@@ -27,9 +30,9 @@ def patch(path, pairs, label):
     os.makedirs(BKP_DIR, exist_ok=True)
     dst = os.path.join(BKP_DIR, os.path.basename(path))
     shutil.copy2(path, dst)
-    with io.open(path, "w", encoding="utf-8", newline="") as f:
+    with open(path, "w", encoding="utf-8", newline="") as f:
         f.write(text)
-    back = io.open(path, encoding="utf-8", newline="").read()
+    back = open(path, encoding="utf-8", newline="").read()
     for _, new in pairs:
         if new.replace("\n", nl) not in back:
             print(f"[FAIL] {label}: после записи не читается")

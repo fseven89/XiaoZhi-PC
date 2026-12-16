@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 # tools\diag_gibberish.py
 # v1 (2026-12-03): ищет источник несуществующих слов вида "dimatorzak"
 #   и определяет глубину порчи кириллицы в исходниках проекта.
@@ -87,11 +86,11 @@ def main():
             for lineno, line in enumerate(text.splitlines(), 1):
                 if any(n.lower() in line.lower() for n in NEEDLES):
                     hit_total += 1
-                    rec = "{}:{}  {}".format(path, lineno, line.strip()[:200])
+                    rec = f"{path}:{lineno}  {line.strip()[:200]}"
                     rep.append(rec)
                     if hit_total <= 30:
                         print(rec)
-    rep.append("совпадений: {}".format(hit_total))
+    rep.append(f"совпадений: {hit_total}")
     rep.append("")
 
     rep.append("=== 2. ПОРЧА КИРИЛЛИЦЫ ПО ФАЙЛАМ ===")
@@ -103,9 +102,9 @@ def main():
         if bad:
             moji_total += len(bad)
             moji_files.append((len(bad), path))
-            rep.append("{}  строк: {}".format(path, len(bad)))
+            rep.append(f"{path}  строк: {len(bad)}")
     moji_files.sort(reverse=True)
-    rep.append("Итого испорченных строк: {} в {} файлах".format(moji_total, len(moji_files)))
+    rep.append(f"Итого испорченных строк: {moji_total} в {len(moji_files)} файлах")
     rep.append("")
 
     rep.append("=== 3. ГЛУБИНА ПОРЧИ (примеры лечения) ===")
@@ -117,7 +116,7 @@ def main():
             if not MOJI.search(line):
                 continue
             variants = try_cure(line.strip())
-            rep.append("--- {}:{}".format(path, lineno))
+            rep.append(f"--- {path}:{lineno}")
             for k, v in enumerate(variants):
                 rep.append("   {}{}: {}".format("RAW" if k == 0 else "cure", k, v[:170]))
             shown += 1
@@ -128,7 +127,7 @@ def main():
     with open(OUT, "w", encoding="utf-8") as f:
         f.write("\n".join(rep))
 
-    print("")
+    print()
     print("ИТОГО:")
     print("  совпадений по словам:", hit_total)
     print("  испорченных строк:", moji_total)

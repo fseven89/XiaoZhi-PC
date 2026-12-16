@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Тесты каскада СБГЭ (failover_power_grid.py). Этап 1 плана «Грамотность».
 
 Все HTTP-вызовы замоканы — тесты не требуют сети, Ollama и облака.
@@ -112,7 +111,7 @@ def test_ups_buffer_capped_at_30():
 def test_audit_log_written(tmp_path):
     monkey_local = _local_ok
     import failover_power_grid as m
-    m.requests.post = monkey_local  # noqa - временная подмена внутри теста
+    m.requests.post = monkey_local
     try:
         m.execute_with_avr("тест")
     finally:

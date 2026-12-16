@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 r"""
 Этап 1, правка C (повтор): git_sync_project переписан без shell.
 Работаю построчно — точное совпадение escape-последовательностей не нужно.
 Бэкап: $env:TEMP\xiaozhi_pre_stage1c_<ts>\pc_agent.py
 """
-import io
 import os
 import shutil
 import sys
@@ -44,7 +42,7 @@ NEW = [
     "    return res\n",
 ]
 
-with io.open(PATH, encoding="utf-8", newline="") as f:
+with open(PATH, encoding="utf-8", newline="") as f:
     lines = f.readlines()
 
 # найти строку git_sync_project, затем блок из трёх строк
@@ -82,10 +80,10 @@ dst = os.path.join(BKP_DIR, "pc_agent.py")
 shutil.copy2(PATH, dst)
 
 lines[anchor:anchor + 3] = NEW
-with io.open(PATH, "w", encoding="utf-8", newline="") as f:
+with open(PATH, "w", encoding="utf-8", newline="") as f:
     f.writelines(lines)
 
-back = io.open(PATH, encoding="utf-8", newline="").read()
+back = open(PATH, encoding="utf-8", newline="").read()
 bom = open(PATH, "rb").read(3) == b"\xef\xbb\xbf"
 checks = {
     "новая версия на месте": 'os.path.join(BASE_DIR, f)' in back and '_git("add", *targets)' in back,

@@ -1,5 +1,4 @@
-# -*- coding: utf-8 -*-
-"""
+r"""
 Патч: fallback на локальный сервер :8091 при ошибке протокола.
 
 Логика:
@@ -11,7 +10,6 @@
     python tools\patch_fallback_8091.py            # сухой прогон
     python tools\patch_fallback_8091.py --apply    # применить
 """
-import io
 import os
 import shutil
 import sys
@@ -73,9 +71,9 @@ def check_anchor(content, anchor, name):
     return True
 
 # ---------- Чтение файлов ----------
-with io.open(APP, "r", encoding="utf-8") as f:
+with open(APP, "r", encoding="utf-8") as f:
     app_content = f.read()
-with io.open(APP_H, "r", encoding="utf-8") as f:
+with open(APP_H, "r", encoding="utf-8") as f:
     app_h_content = f.read()
 
 # ---------- Сухой прогон ----------
@@ -123,9 +121,9 @@ else:
     sys.exit(1)
 
 # Запись
-with io.open(APP, "w", encoding="utf-8", newline="") as f:
+with open(APP, "w", encoding="utf-8", newline="") as f:
     f.write(app_content)
-with io.open(APP_H, "w", encoding="utf-8", newline="") as f:
+with open(APP_H, "w", encoding="utf-8", newline="") as f:
     f.write(app_h_content)
 
 print("[OK] Файлы записаны.")

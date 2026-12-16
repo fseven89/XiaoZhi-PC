@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Проверка Ввода №1 (Cloudflare Workers AI): жива ли настроенная модель + живые кандидаты.
 
 Запуск: venv\\Scripts\\python.exe tools\\cf_models_check.py
@@ -6,8 +5,9 @@
 Код возврата: 0 — модель жива; 1 — модель отказала (нужно переключить `LLM_MODEL`).
 """
 import os
-import sys
 import pathlib
+import sys
+
 import requests
 from dotenv import load_dotenv
 

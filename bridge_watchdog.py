@@ -1,5 +1,6 @@
 # === pythonw stderr redirect (v8: + ротация P0.2) ===
 import sys as _sys_pw
+
 if _sys_pw.executable.lower().endswith("pythonw.exe"):
     try:
         _pw_log_path = r"C:\XiaoZhi-PC\logs\pythonw_diag.log"
@@ -25,7 +26,9 @@ if _sys_pw.executable.lower().endswith("pythonw.exe"):
 # === XIAOZHI ARMOR: NAMED MUTEX v10 (08.12: заменён file-lock на именованный мютекс Windows) ===
 # Причина: file-lock v9 давал ложные «stale lock» (wmic удалён из 24H2, PowerShell-проверка ненадёжна)
 # → два сторожа одновременно. Именованный мютекс атомарен на уровне ОС и не зависит от PID-проверок.
-import os as _os, sys as _sys, time as _time, ctypes as _ct
+import ctypes as _ct
+import os as _os
+import time as _time
 from pathlib import Path as _Path
 
 _MY_PID = _os.getpid()
@@ -60,7 +63,12 @@ def _glog(msg):
 # === END FILE-LOCK v9 (удалён 08.12: заменён именованным мютексом v10 выше) ===
 
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
-import os, sys, time, subprocess, datetime, ctypes, shutil
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+import time
 
 BASE_DIR = r"C:\XiaoZhi-PC"
 PYTHON_EXE = os.path.join(BASE_DIR, "venv", "Scripts", "python.exe")  # v7: python.exe + CREATE_NO_WINDOW
@@ -104,8 +112,8 @@ def ensure_ollama_running():
 
 def send_cloud_heartbeat():
     try:
-        from dotenv import load_dotenv
         import requests
+        from dotenv import load_dotenv
         load_dotenv(os.path.join(BASE_DIR, ".env"), override=True)
         beat_url = os.getenv("CLOUD_HEARTBEAT_URL", "").strip()
         vps_url = os.getenv("CLOUD_VPS_URL", "").strip().rstrip("/")
@@ -136,7 +144,8 @@ _cloud_down_alerted = False
 def check_xiaozhi_cloud():
     """Проверяет доступность api.xiaozhi.me. При падении — будит Ollama и шлёт тревогу."""
     global _cloud_fail_count, _cloud_down_alerted
-    import urllib.request, urllib.error
+    import urllib.error
+    import urllib.request
     try:
         # TCP+TLS до api.xiaozhi.me: любой HTTP-ответ (включая 404) = сервер жив
         with urllib.request.urlopen("https://api.xiaozhi.me", timeout=5) as resp:
@@ -223,7 +232,9 @@ _OTA_SHA_CACHE = None
 def start_background_ota_server():
     """Запускает фоновый локальный HTTP-сервер OTA на порту 8090 с логированием в logs/ota_server.log.
     P1.3: на GET /xiaozhi.bin.sha256 отдаёт хеш собранного .bin — колонка сверяет его после скачивания."""
-    import threading, http.server, socketserver
+    import http.server
+    import socketserver
+    import threading
     bin_dir = os.path.join(BASE_DIR, "xiaozhi-esp32", "build")
     ota_log = os.path.join(BASE_DIR, "logs", "ota_server.log")
 

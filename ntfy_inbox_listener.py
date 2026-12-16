@@ -1,9 +1,16 @@
 # Copyright (c) 2026 Курчицикий М.С (fseven89). All rights reserved.
 # Module: Triple Inbox Listener (Telegram Bot via Cloudflare Worker + Local Wi-Fi 8787 + ntfy.sh)
 
-import os, time, json, datetime, threading, email, requests
-from urllib.parse import urlparse, parse_qs
-from http.server import HTTPServer, BaseHTTPRequestHandler
+import datetime
+import email
+import json
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import requests
 from dotenv import load_dotenv
 
 BASE_DIR = r"C:\XiaoZhi-PC"
@@ -64,7 +71,7 @@ class LocalUploadHandler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.end_headers()
-        self.wfile.write(f"{code} {msg}\n".encode("utf-8"))
+        self.wfile.write(f"{code} {msg}\n".encode())
 
     def do_GET(self):
         if not _inbox_token_ok(self.path, self.headers):
@@ -87,7 +94,7 @@ class LocalUploadHandler(BaseHTTPRequestHandler):
         body = self.rfile.read(clen)
         msg = ""
         if "multipart/form-data" in ctype:
-            raw_msg = f"Content-Type: {ctype}\r\n\r\n".encode("utf-8") + body
+            raw_msg = f"Content-Type: {ctype}\r\n\r\n".encode() + body
             parsed = email.message_from_bytes(raw_msg)
             for part in parsed.walk():
                 fname = part.get_filename()
@@ -198,7 +205,7 @@ def telegram_loop():
                 _log_inbox(f"входящее: {_kind} от {sender_id}, {_size} байт")
 
                 ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-                if "photo" in msg and msg["photo"]:
+                if msg.get("photo"):
                     best_photo = next(iter(reversed(msg["photo"])))
                     fname = f"{ts}_tg_photo.jpg"
                     fpath = os.path.join(INBOX_DIR, fname)

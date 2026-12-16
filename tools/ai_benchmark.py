@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """AI-бенчмарк: 3 задачи x 3 модели (замеры для docs/AI_BENCHMARK_2026-12-16.md).
 
 Запуск: venv\\Scripts\\python.exe tools\\ai_benchmark.py

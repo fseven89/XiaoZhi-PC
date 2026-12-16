@@ -4,7 +4,9 @@
 # ПРИМЕНЯТЬ ТОЛЬКО ПОСЛЕ ЗАМЕНЫ ПАМЯТИ (правка = рестарт контура).
 # Запуск: C:\XiaoZhi-PC\venv\Scripts\python.exe C:\XiaoZhi-PC\tools\patch_johnny_tuned.py
 
-import os, shutil, datetime
+import datetime
+import os
+import shutil
 
 BASE = r"C:\XiaoZhi-PC"
 FILES = ["failover_power_grid.py", "pc_agent.py", "bridge_watchdog.py"]

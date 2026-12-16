@@ -1,6 +1,6 @@
-# -*- coding: utf-8 -*-
 """Тест faster-whisper base: генерация аудио (edge-tts) + замер загрузки и транскрипции."""
-import asyncio, time, sys, os
+import os
+import time
 
 OUT_DIR = r"C:\XiaoZhi-PC\logs"
 AUDIO = os.path.join(OUT_DIR, "whisper_test.wav")
@@ -13,6 +13,7 @@ print(f"  Аудио: {AUDIO} ({os.path.getsize(AUDIO)} байт)")
 print("=== 2. Загрузка модели base (CPU, int8) ===")
 t0 = time.time()
 from faster_whisper import WhisperModel
+
 model = WhisperModel("base", device="cpu", compute_type="int8")
 print(f"  Модель загружена за {time.time()-t0:.1f} с")
 

@@ -6,6 +6,11 @@
 
 ### Added
 - ADR 0001: два каскада ИИ — разделить по назначению (голос → СБГЭ, тулы → `_call_gemini_proxy`).
+- 2026-12-16: **структура репозитория** — корень = 4 точки входа (`pc_agent`, `mcp_pipe`, `bridge_watchdog`, `ntfy_inbox_listener`), библиотека в `core/` (9 модулей, импорт `from core import X`), одноразовые патчи в `tools/archive/` (14, `git mv`). Карта `docs/PROJECT_MAP.md` + гейт `tools/gen_project_map.ps1 -Check` (сироты/мусор/дубли/недокументированные — в CI).
+- 2026-12-16: `ruff.toml` — единый набор правил для локальной проверки, pre-commit и CI; долг ruff **447 → 0**, **52** глухих `except` стали логируемыми (`tools/patch_s110_logging.py`).
+- 2026-12-16: `tools/tidy_data.ps1` — политика данных (правило 5: 5 живых автобэкапов; правило 18: нормы логов), `tools/_common.ps1` — общие хелперы (дубль `Rel` закрыт), `tools/move_to_core.py`.
+- 2026-12-16: приём файлов из Telegram — `/tgfile` качает файл на релее и **перекладывает в ntfy** (из дома `*.netlify.app` не пропускает потоки больше десятков КБ — замер в `netlify/README.md`).
+- 2026-12-16 (исправлено): скрытый дефект `bridge_watchdog.py` — `_log` вызывался **выше** определения (NameError при сбое на модульном уровне), логгер перенесён в начало файла; ложная тревога `lint_docs` по якорям (не схлопывались двойные дефисы).
 - 2026-12-15: **ADR 0002** — Telegram через Netlify-релей (обход блокировки `*.workers.dev`); `netlify/` (Function `tg.mjs` + README).
 - 2026-12-15: инструменты `tools/ai_benchmark.py` (бенчмарк моделей) и `tools/cf_models_check.py` (живость Ввода №1); `requirements.lock.txt` (слепок venv, 81 пакет).
 
